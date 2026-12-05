@@ -395,12 +395,18 @@ MariaDB 固有の差異までは保証しない（それはCIの役割）。
 CIのDBは **MariaDB 10.11**。本番がMariaDBで、このアプリはMariaDB固有の挙動（`mariadb` ドライバ）を
 扱うため、他アプリの `mysql:8.0` とは揃えていない。
 
-## マルチエージェント運用（GitHub Actions 無人実行）
+## マルチエージェント運用
 
-`@claude` コメントを起点に、計画提示〜実装〜develop向けPR作成までを GitHub Actions 上で無人実行する。
+**Issueの計画・実装はホスト上のセッションで行う。GitHub Actions 経由のIssue実装は無い。**
+issue-deck が経路ごと廃止し（guchi-apps/issue-deck#4680）、このリポジトリの caller
+（`claude-issue-dispatch.yml`）も削除した（#258）。`@claude` コメントを書いても実装は始まらない。
+caller を復活させない——参照先の共有ワークフローは `workflows/v53` 以降に存在しない。
+
+GitHub Actions 上で Claude を無人実行するのは、PRの自動レビュー（`claude-review-develop.yml`）と、
+その指摘の修正・CI失敗の修正・コンフリクト解消・PR修復の各ワークフローである。
 ワークフローの実体は `guchi-apps/issue-deck` にあり、このリポジトリの `.github/workflows/` には
-`uses:` で参照する薄い caller だけを置いている（現在は `@workflows/v25`）。**caller を追加・更新する
-ときは、既存の caller と同じタグへ必ず揃える**（`uses:` と `prompts-ref` の両方）。
+`uses:` で参照する薄い caller だけを置いている。**caller を追加・更新するときは、既存の caller と
+同じタグへ必ず揃える**（`uses:` と `prompts-ref` の両方）。
 
 **タグは「どのジョブが存在するか」も固定する。** 参照先の共有ワークフローは issue-deck の `main` で
 先に育つため、caller のトリガー（`on:`）を新しいジョブへ合わせて広げても、参照しているタグ時点に
@@ -408,13 +414,13 @@ CIのDBは **MariaDB 10.11**。本番がMariaDBで、このアプリはMariaDB�
 `gh api repos/guchi-apps/issue-deck/contents/.github/workflows/<reusable-*.yml>?ref=<タグ> --jq .content | base64 -d`
 で、そのタグにジョブ本体が入っているかを確かめる（実例: guchi-apps/db-console#60）。
 
-コンフリクトの自動解消（`claude-conflict-resolve.yml`）も同じ仕組みの caller で、develop向けPRが
+コンフリクトの自動解消（`claude-conflict-resolve.yml`）は、develop向けPRが
 `develop` とコンフリクトすると無人で解消を試みる。
 
 設計・運用の詳細は issue-deck 側を参照する。
 
 - 進捗管理の設計: [progress-status-architecture.md](https://github.com/guchi-apps/issue-deck/blob/main/docs/progress-status-architecture.md)
-- 無人実行の挙動: [multi-agent/dispatch.md](https://github.com/guchi-apps/issue-deck/blob/main/docs/multi-agent/dispatch.md)
+- Actions経由のIssue実装の廃止: [actions-implementation-retirement.md](https://github.com/guchi-apps/issue-deck/blob/main/docs/actions-implementation-retirement.md)
 
 ### ブランチ
 
@@ -424,8 +430,8 @@ CIのDBは **MariaDB 10.11**。本番がMariaDBで、このアプリはMariaDB�
 Issue専用ブランチは `develop` から作成し、ブランチ名は **`issue-<Issue番号>`** とする（例: `issue-19`）。
 ワークフローはブランチ名から対象Issueを特定するため、**この命名規約に従わないブランチはすべて対象外**になる。
 
-デフォルトブランチは `develop` から変えない。`issues`・`issue_comment` イベントはデフォルトブランチの
-ワークフローしか起動しないため、`main` に戻すと `@claude` コメントに反応しなくなる。
+デフォルトブランチは `develop` から変えない。`issues`・`workflow_run` などのイベントはデフォルトブランチの
+ワークフロー定義で起動するため、`main` に戻すと `develop` へ入れたワークフローの変更がリリースまで効かなくなる。
 
 ### Issueの進捗
 
