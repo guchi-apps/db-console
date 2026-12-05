@@ -1,8 +1,8 @@
 name: Claude Conflict Resolve
 
 # develop向けPRがdevelopとの間でコンフリクトした際、Claude Codeが解消を試みるワークフローの、
-# db-console側のトリガー定義。これが無いと、コンフリクトのたびに人がIssueへ
-# `@claude コンフリクトを解消して`とコメントする必要がある（guchi-apps/issue-deck#315）。
+# db-console側のトリガー定義。これが無いと、コンフリクトのたびに人が解消を指示する
+# 必要がある（guchi-apps/issue-deck#315）。
 #
 # ジョブ本体（detect-conflicts / resolve-conflicts）は持たず、issue-deckの再利用可能
 # ワークフローを`uses:`で参照するだけにしている（issue-deck#1066・#1090）。技術スタックの差は
@@ -10,7 +10,7 @@ name: Claude Conflict Resolve
 #
 # 参照はタグ固定にする。@developを参照するとissue-deck側の不具合が即座に波及するため。
 # `uses:`のタグと`prompts-ref`は必ず同じ値にし、このリポジトリの他のcaller
-# （claude-issue-dispatch.yml等）とも揃える。`prompts-ref`を空にすると呼び出し元＝db-consoleの
+# （claude-ci-fix.yml等）とも揃える。`prompts-ref`を空にすると呼び出し元＝db-consoleの
 # .github/prompts/を読みに行き、db-consoleはそれを持たないためClaudeステップで落ちる。
 #
 # トリガー(`on:`)はジョブ本体と違って各リポジトリのcallerが持つコピーなので、issue-deck側で
@@ -68,7 +68,7 @@ jobs:
   conflict-resolve:
     uses: guchi-apps/issue-deck/.github/workflows/reusable-claude-conflict-resolve.yml@workflows/v58
     with:
-      # db-consoleはNext.js + Prisma + MariaDBのため node-db（claude-issue-dispatch.ymlと同じ）。
+      # db-consoleはNext.js + Prisma + MariaDBのため node-db。
       runtime-setup: node-db
       # package-lock.json のため npm（inputsの既定値と同じだが、判断の根拠を残すため明示する）。
       package-manager: npm
