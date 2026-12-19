@@ -1,0 +1,66 @@
+/**
+ * スマホのレコード一覧で、主キーの横に出す「表示名になる列」を選ぶ（#269）。
+ *
+ * テーブルごとに列を指定する仕組みは無い（#271 で扱う）ため、列名と型から推測する。
+ * 優先順は次のとおり。どれにも当たらなければ null（主キーだけを出す）。
+ *
+ * 1. 主キー・外部キー以外で、名前らしい列名（`name`・`title`・`label` など）
+ * 2. 主キー・外部キー以外で、最初の文字列型の列
+ * 3. 主キー・外部キー以外で、最初の列
+ */
+
+export interface SummaryColumnCandidate {
+  name: string;
+  /** information_schema.columns.data_type（小文字・大文字どちらでもよい）。 */
+  dataType: string;
+}
+
+/** 完全一致（大文字小文字を無視）で表示名とみなす列名。先にあるものほど優先する。 */
+const NAME_LIKE_COLUMNS = [
+  "name",
+  "title",
+  "display_name",
+  "full_name",
+  "label",
+  "subject",
+  "username",
+  "user_name",
+  "nickname",
+  "email",
+  "slug",
+  "code",
+];
+
+/** 列名の末尾がこれなら名前らしいとみなす（`product_name`・`page_title` など）。 */
+const NAME_LIKE_SUFFIXES = ["_name", "_title", "name", "title"];
+
+const STRING_TYPES = new Set(["char", "varchar", "tinytext", "text", "mediumtext", "longtext"]);
+
+export function pickSummaryColumn(
+  columns: SummaryColumnCandidate[],
+  options: { primaryKeyColumns: string[]; foreignKeyColumns: string[] },
+): string | null {
+  const excluded = new Set([...options.primaryKeyColumns, ...options.foreignKeyColumns]);
+  const candidates = columns.filter((column) => !excluded.has(column.name));
+  if (candidates.length === 0) return null;
+
+  for (const preferred of NAME_LIKE_COLUMNS) {
+    const hit = candidates.find((column) => column.name.toLowerCase() === preferred);
+    if (hit) return hit.name;
+  }
+
+  const isString = (column: SummaryColumnCandidate) =>
+    STRING_TYPES.has(column.dataType.toLowerCase());
+
+  const suffixHit = candidates.find(
+    (column) =>
+      isString(column) &&
+      NAME_LIKE_SUFFIXES.some((suffix) => column.name.toLowerCase().endsWith(suffix)),
+  );
+  if (suffixHit) return suffixHit.name;
+
+  const firstString = candidates.find(isString);
+  if (firstString) return firstString.name;
+
+  return candidates[0].name;
+}

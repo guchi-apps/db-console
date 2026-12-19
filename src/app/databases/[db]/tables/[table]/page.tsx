@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { getDatabaseEntry } from "@/lib/config";
 import {
   getPrimaryKeyColumns,
+  getTableColumns,
   getTableForeignKeys,
   getTableKind,
   getTableRows,
@@ -12,7 +13,9 @@ import {
 } from "@/lib/introspection";
 import { IdentifierNotFoundError } from "@/lib/identifier";
 import { requireSessionForPage } from "@/lib/session";
+import { pickSummaryColumn } from "@/lib/row-summary";
 import { ConfirmSubmitButton } from "@/components/confirm-submit-button";
+import { MobileRowList, type MobileRow } from "@/components/mobile-row-list";
 import { deleteRowsAction } from "./actions";
 
 function formatCellValue(value: unknown): string {
@@ -21,6 +24,10 @@ function formatCellValue(value: unknown): string {
   if (Buffer.isBuffer(value)) return `0x${value.toString("hex")}`;
   if (typeof value === "object") return JSON.stringify(value);
   return String(value);
+}
+
+function foreignKeyHref(db: string, foreignKey: ForeignKeyInfo, formatted: string): string {
+  return `/databases/${db}/tables/${foreignKey.referencedTable}?filterColumn=${encodeURIComponent(foreignKey.referencedColumn)}&filterValue=${encodeURIComponent(formatted)}`;
 }
 
 /** 外部キーカラムの値は、参照先テーブルをその値で絞り込んだ一覧ページへのリンクとして表示する。 */
@@ -35,7 +42,7 @@ function CellValue({
 }) {
   const formatted = formatCellValue(value);
   if (foreignKey && value !== null && value !== undefined) {
-    const href = `/databases/${db}/tables/${foreignKey.referencedTable}?filterColumn=${encodeURIComponent(foreignKey.referencedColumn)}&filterValue=${encodeURIComponent(formatted)}`;
+    const href = foreignKeyHref(db, foreignKey, formatted);
     return (
       <Link href={href} className="text-primary underline underline-offset-2 hover:no-underline">
         {formatted}
@@ -76,6 +83,7 @@ export default async function TableRowsPage({
   let kind: TableKind = "table";
   let pkColumns: string[] = [];
   let foreignKeys: ForeignKeyInfo[] = [];
+  let summaryColumn: string | null = null;
   try {
     kind = await getTableKind(db, table);
     result = await getTableRows(db, table, {
@@ -88,6 +96,10 @@ export default async function TableRowsPage({
     });
     pkColumns = await getPrimaryKeyColumns(db, table);
     foreignKeys = await getTableForeignKeys(db, table);
+    summaryColumn = pickSummaryColumn(await getTableColumns(db, table), {
+      primaryKeyColumns: pkColumns,
+      foreignKeyColumns: foreignKeys.map((fk) => fk.columnName),
+    });
   } catch (error) {
     if (error instanceof IdentifierNotFoundError) {
       notFound();
@@ -101,6 +113,36 @@ export default async function TableRowsPage({
   const canWrite = !isView;
   const canEditRows = canWrite && pkColumns.length > 0;
   const totalPages = Math.max(1, Math.ceil(result.total / result.pageSize));
+
+  // スマホの一覧（#269）へ渡す表示用の値。主キー＋表示名になる列だけを1行に出し、全項目は詳細シートで見せる。
+  const mobileRows: MobileRow[] = result.rows.map((row) => {
+    const pkFormatted = pkColumns.map((col) => formatCellValue(row[col]));
+    const pkLabel = pkColumns.length > 0 ? pkFormatted.join(", ") : null;
+    // 表示名になる列が無い（主キーしか無い等）ときは、主キーを主表示へ回して左の小さな表示は出さない。
+    const primary =
+      summaryColumn !== null
+        ? formatCellValue(row[summaryColumn])
+        : (pkLabel ?? formatCellValue(row[result.columns[0]]));
+    return {
+      pkJson: canEditRows
+        ? JSON.stringify(Object.fromEntries(pkColumns.map((col, i) => [col, pkFormatted[i]])))
+        : null,
+      pkLabel: summaryColumn !== null ? pkLabel : null,
+      primary,
+      cells: result.columns.map((column) => {
+        const value = row[column];
+        const isNull = value === null || value === undefined;
+        const formatted = formatCellValue(value);
+        const foreignKey = fkByColumn.get(column);
+        return {
+          column,
+          value: formatted,
+          isNull,
+          href: foreignKey && !isNull ? foreignKeyHref(db, foreignKey, formatted) : undefined,
+        };
+      }),
+    };
+  });
 
   function buildQuery(overrides: Record<string, string | undefined>): string {
     const params = new URLSearchParams();
@@ -334,56 +376,9 @@ export default async function TableRowsPage({
           </table>
         </div>
 
-        {/* モバイル: カード形式 */}
-        <div className="flex flex-col gap-2 md:hidden">
-          {result.rows.length === 0 && (
-            <p className="text-muted-foreground rounded-lg border px-3 py-6 text-center text-sm">
-              レコードがありません
-            </p>
-          )}
-
-          {result.rows.map((row, i) => {
-            const pkValues = Object.fromEntries(
-              pkColumns.map((col) => [col, formatCellValue(row[col])]),
-            );
-            const pkJson = JSON.stringify(pkValues);
-            return (
-              <div key={i} className="min-w-0 rounded-lg border p-3">
-                {canEditRows && (
-                  <div className="mb-2 flex items-center justify-between border-b pb-2">
-                    <label className="flex min-h-11 items-center gap-2 text-sm">
-                      <input
-                        type="checkbox"
-                        name="__pk"
-                        value={pkJson}
-                        className="h-5 w-5"
-                      />
-                      選択
-                    </label>
-                    <Link
-                      href={`/databases/${db}/tables/${table}/edit?pk=${encodeURIComponent(pkJson)}`}
-                      className="flex min-h-11 items-center px-2 text-sm hover:underline"
-                    >
-                      編集
-                    </Link>
-                  </div>
-                )}
-                <dl className="flex flex-col gap-1.5">
-                  {result.columns.map((column) => (
-                    <div
-                      key={column}
-                      className="flex min-w-0 justify-between gap-3 text-sm"
-                    >
-                      <dt className="text-muted-foreground shrink-0">{column}</dt>
-                      <dd className="min-w-0 text-right break-all">
-                        <CellValue db={db} value={row[column]} foreignKey={fkByColumn.get(column)} />
-                      </dd>
-                    </div>
-                  ))}
-                </dl>
-              </div>
-            );
-          })}
+        {/* モバイル: 主キー＋表示名の1行リスト。行をタップすると全項目の詳細シートを開く（#269）。 */}
+        <div className="md:hidden">
+          <MobileRowList db={db} table={table} rows={mobileRows} canEditRows={canEditRows} />
         </div>
       </form>
 
