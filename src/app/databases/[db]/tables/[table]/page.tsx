@@ -313,16 +313,19 @@ export default async function TableRowsPage({
               summaryColumn={columnView.summaryColumn}
               autoSummaryColumn={autoSummaryColumn}
             />
-            <Link
-              href={`/api/databases/${db}/tables/${table}/export/csv${
-                exportQuery ? `?${exportQuery}` : ""
-              }`}
-              // ダウンロードのURLなので先読みさせない。
-              prefetch={false}
-              className="flex min-h-11 items-center rounded-md border px-4 py-2 text-sm whitespace-nowrap hover:bg-accent"
-            >
-              CSV出力
-            </Link>
+            {/* 条件を解釈できないときは、絞り込みの無い全件が出力されるため導線を出さない。 */}
+            {filterError === null && (
+              <Link
+                href={`/api/databases/${db}/tables/${table}/export/csv${
+                  exportQuery ? `?${exportQuery}` : ""
+                }`}
+                // ダウンロードのURLなので先読みさせない。
+                prefetch={false}
+                className="flex min-h-11 items-center rounded-md border px-4 py-2 text-sm whitespace-nowrap hover:bg-accent"
+              >
+                CSV出力
+              </Link>
+            )}
             {canWrite && (
               <Link
                 href={`/databases/${db}/tables/${table}/new`}
