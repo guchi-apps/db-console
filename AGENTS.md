@@ -322,6 +322,16 @@ issue-deck の新方式リリースは、`deploy.yml` に `APP_COMMIT_SHA` と `
 既存の `/api/databases/[db]/tables` を `SideNav` から読んでいる。サーバー取得へ変えたい場合は
 レイアウトの分割（`databases/[db]/layout.tsx` を作ってシェルを移す）が要る。
 
+**スマホのレコード一覧は「主キー＋表示名の1行」＋タップで詳細シート（#269）。** 1行に出す列は
+`pickSummaryColumn()`（`src/lib/row-summary.ts`）が列名と型から推測する（テーブルごとの指定は #271）。
+一覧と詳細シートは `MobileRowList`（`src/components/mobile-row-list.tsx`）。行のチェックは一括削除の
+`<form>` の内側にあり `__pk` を送る。シートはポータルでそのフォームの外へ出るため、1件削除は
+シート内に自前の `<form action={deleteRowsAction}>` を持つ（フォームの入れ子にはならない）。
+
+**レコードの値の見せ方は `describeCell()`（`src/lib/cell-display.ts`）と `CellValue`
+（`src/components/cell-value.tsx`）に集める（#270）。** PCの表・スマホの1行・詳細シートで共用する。
+表示専用なので、主キー・絞り込みURL・フォームの値には `formatRawValue()` の生の文字列を使う。
+
 **表の見出し行を固定するときは、`th` に背景と下線を持たせる。** 高さを抑えた
 `overflow-auto` のコンテナ＋`sticky top-0` の `thead` にする必要があり（高さの制約が無いと
 コンテナが縦スクロールしないため固定にならない）、さらに `border-collapse: collapse` の下では
