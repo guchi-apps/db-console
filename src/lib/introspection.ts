@@ -17,6 +17,7 @@ import {
   quoteColumn,
   quoteIdentifier,
 } from "@/lib/identifier";
+import { buildRowWhere, type RowFilterCondition } from "@/lib/row-filter";
 import { buildDatabaseRelations, type DatabaseRelations } from "@/lib/relations";
 import { getPoolForOperation } from "@/lib/target-db";
 
@@ -328,8 +329,7 @@ export interface GetRowsOptions {
   sortColumn?: string;
   sortDirection?: "asc" | "desc";
   search?: string;
-  filterColumn?: string;
-  filterValue?: string;
+  filters?: RowFilterCondition[];
 }
 
 /**
@@ -359,33 +359,9 @@ export async function getTableRows(
     orderClause = ` ORDER BY ${quoteColumn(options.sortColumn)} ${direction}`;
   }
 
-  const whereConditions: string[] = [];
-  const whereParams: unknown[] = [];
-
-  if (options.filterColumn) {
-    await assertColumnExists(pool, databaseName, tableName, options.filterColumn);
-    whereConditions.push(`${quoteColumn(options.filterColumn)} = ?`);
-    whereParams.push(options.filterValue ?? "");
-  }
-
-  if (options.search) {
-    const searchableColumns = columns.filter((c) =>
-      /char|text|varchar/i.test(c.dataType),
-    );
-    if (searchableColumns.length > 0) {
-      whereConditions.push(
-        "(" +
-          searchableColumns.map((c) => `${quoteColumn(c.name)} LIKE ?`).join(" OR ") +
-          ")",
-      );
-      whereParams.push(
-        ...searchableColumns.map(() => `%${options.search}%`),
-      );
-    }
-  }
-
-  const whereClause =
-    whereConditions.length > 0 ? " WHERE " + whereConditions.join(" AND ") : "";
+  const where = buildRowWhere(columns, options.filters ?? [], options.search);
+  const whereClause = where ? ` WHERE ${where.sql}` : "";
+  const whereParams = where?.params ?? [];
 
   const [countRows] = await pool.query<RowDataPacket[]>(
     `SELECT COUNT(*) AS total FROM ${qualifiedTable}${whereClause}`,

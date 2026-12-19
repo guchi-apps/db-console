@@ -22,6 +22,8 @@ model User {
   auditLogs      AuditLog[]
   sqlHistories   SqlHistory[]
   userPreference UserPreference?
+  tablePreferences TablePreference[]
+  pinnedTables     PinnedTable[]
 }
 
 // Supabase の JWT には含まれない、db-console 独自のセッション管理情報
@@ -133,6 +135,32 @@ model UserPreference {
   pageSize     Int         @default(50)
   rowViewMode  RowViewMode @default(TABLE)
   updatedAt    DateTime    @updatedAt
+}
+
+// テーブル画面で表示する列・並び順・スマホの主な列（#271）。ユーザー × DB × テーブル単位。
+// 解釈は src/lib/column-preference.ts。既定と同じ内容なら行を持たない。
+model TablePreference {
+  userId        String
+  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  databaseName  String   @db.VarChar(64)
+  tableName     String   @db.VarChar(64)
+  columnsJson   String   @db.MediumText // [{ name, visible }] を表示順に並べたJSON
+  summaryColumn String?  @db.VarChar(64)
+  updatedAt     DateTime @updatedAt
+
+  @@id([userId, databaseName, tableName])
+}
+
+// よく開くテーブルのピン留め（ユーザーごと、#274）。テーブルが実在するかはここでは保証せず、
+// 表示時に information_schema と突き合わせる（src/lib/pinned-table.ts）。
+model PinnedTable {
+  userId       String
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  databaseName String   @db.VarChar(64)
+  tableName    String   @db.VarChar(64)
+  createdAt    DateTime @default(now())
+
+  @@id([userId, databaseName, tableName])
 }
 
 // 管理対象DBの許可リスト（旧 config/databases.yml を置き換え、設定画面から編集する）。

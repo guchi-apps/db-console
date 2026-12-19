@@ -54,6 +54,14 @@ MariaDBは文字列を引用符付き（`'abc'`）、NULLデフォルトを文�
 （`KEYSET_SAFE_TYPES` 以外）のときは1本のSELECTを1つのコネクションでストリーミングする。
 ストリーミングを途中で打ち切ったコネクションは、残りの結果が流れてくるためプールへ戻さず破棄する。
 
+### レコード一覧の絞り込み（#272）
+
+条件は `src/lib/row-filter.ts` に集める。一覧（`getTableRows()`）とCSV出力（`streamTableCsvRows()`）は
+`buildRowWhere()` を共用し、キーワード検索もここで組み立てる。URLは `fc`・`fo`・`fv` の組の繰り返しで、
+条件どうしは AND。外部キーのリンクが使う `filterColumn` / `filterValue` は「＝」の条件1件へ読み替える。
+**解釈できない条件（未知の列・演算子）は捨てずに `RowFilterError` にする**——捨てると絞り込みが外れて
+結果が広がる。`LIKE` は `ESCAPE '!'` で `%` `_` を打ち消す。
+
 ### テーブルとビュー（VIEW）
 
 一覧・レコード閲覧はビューも対象にするが、**ビューは閲覧のみ**（#86）。実在確認の関数を
@@ -307,6 +315,14 @@ issue-deck の新方式リリースは、`deploy.yml` に `APP_COMMIT_SHA` と `
 - 待受ポート `3109` は平文で `deploy.yml` に持つ（`PORT` はgateへ必須）
 - `TARGET_DIR` はgateが置き場を固定するため使わなくなった。マニフェストからも撤去した
 
+## テーブルのピン留め（#274）
+
+ピン留めは `PinnedTable`（ユーザー × DB × テーブル）に持ち、読み書きは `src/lib/pinned-table.ts` だけが行う。
+テーブルの削除・改名・DBの除外では行を消さず、表示のたびに `information_schema.tables` と突き合わせて
+`missing` にする（リンクにせず「外す」を出す）。`listPinnedTables()` はルートレイアウトから全画面で
+呼ばれるので、**管理対象DBへ届かなくても例外にしない**。ピンの追加・解除をしたら
+`revalidatePath("/", "layout")` でサイドバーと下タブも作り直す。
+
 ## 画面幅（スマホ / PC）
 
 **境目は Tailwind の `md`（768px）だけ。** それ未満はスマホ表示（従来どおりの1カラム＋画面下の
@@ -323,10 +339,15 @@ issue-deck の新方式リリースは、`deploy.yml` に `APP_COMMIT_SHA` と `
 レイアウトの分割（`databases/[db]/layout.tsx` を作ってシェルを移す）が要る。
 
 **スマホのレコード一覧は「主キー＋表示名の1行」＋タップで詳細シート（#269）。** 1行に出す列は
-`pickSummaryColumn()`（`src/lib/row-summary.ts`）が列名と型から推測する（テーブルごとの指定は #271）。
+`pickSummaryColumn()`（`src/lib/row-summary.ts`）が列名と型から推測する（利用者の指定があれば優先）。
 一覧と詳細シートは `MobileRowList`（`src/components/mobile-row-list.tsx`）。行のチェックは一括削除の
 `<form>` の内側にあり `__pk` を送る。シートはポータルでそのフォームの外へ出るため、1件削除は
 シート内に自前の `<form action={deleteRowsAction}>` を持つ（フォームの入れ子にはならない）。
+
+**表示する列・並び順・スマホの主な列は、ユーザー × DB × テーブル単位で保存する（#271。`TablePreference`）。**
+保存値は直接使わず `resolveColumnPreference()`（`src/lib/column-preference.ts`）で現在の列に合わせる
+（列の追加・削除で画面を壊さないため）。隠すのは一覧の表だけで、詳細シート・編集画面・CSV出力は全列。
+主な列が未指定なら `pickSummaryColumn()` の推測を使う。
 
 **レコードの値の見せ方は `describeCell()`（`src/lib/cell-display.ts`）と `CellValue`
 （`src/components/cell-value.tsx`）に集める（#270）。** PCの表・スマホの1行・詳細シートで共用する。
