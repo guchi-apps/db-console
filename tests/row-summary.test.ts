@@ -33,6 +33,20 @@ describe("pickSummaryColumn", () => {
     ).toBe("status");
   });
 
+  it("長文型（text・JSON）より短い文字列型を優先する", () => {
+    const columns = [col("id", "int"), col("body", "longtext"), col("payload", "json"), col("status")];
+    expect(
+      pickSummaryColumn(columns, { primaryKeyColumns: ["id"], foreignKeyColumns: [] }),
+    ).toBe("status");
+  });
+
+  it("短い文字列型が無ければ長文型を使う", () => {
+    const columns = [col("id", "int"), col("price", "decimal"), col("body", "text")];
+    expect(
+      pickSummaryColumn(columns, { primaryKeyColumns: ["id"], foreignKeyColumns: [] }),
+    ).toBe("body");
+  });
+
   it("主キー・外部キーの列は選ばない", () => {
     const columns = [col("code"), col("owner_name"), col("price", "decimal")];
     expect(
