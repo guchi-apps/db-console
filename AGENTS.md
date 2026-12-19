@@ -328,6 +328,10 @@ issue-deck の新方式リリースは、`deploy.yml` に `APP_COMMIT_SHA` と `
 `<form>` の内側にあり `__pk` を送る。シートはポータルでそのフォームの外へ出るため、1件削除は
 シート内に自前の `<form action={deleteRowsAction}>` を持つ（フォームの入れ子にはならない）。
 
+**レコードの値の見せ方は `describeCell()`（`src/lib/cell-display.ts`）と `CellValue`
+（`src/components/cell-value.tsx`）に集める（#270）。** PCの表・スマホの1行・詳細シートで共用する。
+表示専用なので、主キー・絞り込みURL・フォームの値には `formatRawValue()` の生の文字列を使う。
+
 **表の見出し行を固定するときは、`th` に背景と下線を持たせる。** 高さを抑えた
 `overflow-auto` のコンテナ＋`sticky top-0` の `thead` にする必要があり（高さの制約が無いと
 コンテナが縦スクロールしないため固定にならない）、さらに `border-collapse: collapse` の下では

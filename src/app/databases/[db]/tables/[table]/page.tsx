@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
+import { describeCell, formatRawValue } from "@/lib/cell-display";
 import { getDatabaseEntry } from "@/lib/config";
 import {
   getPrimaryKeyColumns,
@@ -8,48 +9,20 @@ import {
   getTableForeignKeys,
   getTableKind,
   getTableRows,
+  type ColumnInfo,
   type ForeignKeyInfo,
   type TableKind,
 } from "@/lib/introspection";
 import { IdentifierNotFoundError } from "@/lib/identifier";
 import { requireSessionForPage } from "@/lib/session";
 import { pickSummaryColumn } from "@/lib/row-summary";
+import { CellValue } from "@/components/cell-value";
 import { ConfirmSubmitButton } from "@/components/confirm-submit-button";
 import { MobileRowList, type MobileRow } from "@/components/mobile-row-list";
 import { deleteRowsAction } from "./actions";
 
-function formatCellValue(value: unknown): string {
-  if (value === null || value === undefined) return "NULL";
-  if (value instanceof Date) return value.toISOString();
-  if (Buffer.isBuffer(value)) return `0x${value.toString("hex")}`;
-  if (typeof value === "object") return JSON.stringify(value);
-  return String(value);
-}
-
 function foreignKeyHref(db: string, foreignKey: ForeignKeyInfo, formatted: string): string {
   return `/databases/${db}/tables/${foreignKey.referencedTable}?filterColumn=${encodeURIComponent(foreignKey.referencedColumn)}&filterValue=${encodeURIComponent(formatted)}`;
-}
-
-/** 外部キーカラムの値は、参照先テーブルをその値で絞り込んだ一覧ページへのリンクとして表示する。 */
-function CellValue({
-  db,
-  value,
-  foreignKey,
-}: {
-  db: string;
-  value: unknown;
-  foreignKey?: ForeignKeyInfo;
-}) {
-  const formatted = formatCellValue(value);
-  if (foreignKey && value !== null && value !== undefined) {
-    const href = foreignKeyHref(db, foreignKey, formatted);
-    return (
-      <Link href={href} className="text-primary underline underline-offset-2 hover:no-underline">
-        {formatted}
-      </Link>
-    );
-  }
-  return <>{formatted}</>;
 }
 
 export default async function TableRowsPage({
@@ -84,6 +57,7 @@ export default async function TableRowsPage({
   let pkColumns: string[] = [];
   let foreignKeys: ForeignKeyInfo[] = [];
   let summaryColumn: string | null = null;
+  let columnInfos: ColumnInfo[] = [];
   try {
     kind = await getTableKind(db, table);
     result = await getTableRows(db, table, {
@@ -96,7 +70,8 @@ export default async function TableRowsPage({
     });
     pkColumns = await getPrimaryKeyColumns(db, table);
     foreignKeys = await getTableForeignKeys(db, table);
-    summaryColumn = pickSummaryColumn(await getTableColumns(db, table), {
+    columnInfos = await getTableColumns(db, table);
+    summaryColumn = pickSummaryColumn(columnInfos, {
       primaryKeyColumns: pkColumns,
       foreignKeyColumns: foreignKeys.map((fk) => fk.columnName),
     });
@@ -107,6 +82,21 @@ export default async function TableRowsPage({
     throw error;
   }
   const fkByColumn = new Map(foreignKeys.map((fk) => [fk.columnName, fk]));
+  const columnByName = new Map(columnInfos.map((column) => [column.name, column]));
+
+  /** 表の1セル・詳細シートの1項目ぶんの表示内容。外部キーの値は参照先の絞り込み一覧へのリンクにする。 */
+  function toCell(row: Record<string, unknown>, column: string) {
+    const value = row[column];
+    const foreignKey = fkByColumn.get(column);
+    return {
+      column,
+      display: describeCell(value, columnByName.get(column)),
+      href:
+        foreignKey && value !== null && value !== undefined
+          ? foreignKeyHref(db, foreignKey, formatRawValue(value))
+          : undefined,
+    };
+  }
 
   // ビューは主キーを持たないため書き込み経路が成立しない。導線自体を出さない。
   const isView = kind === "view";
@@ -116,31 +106,23 @@ export default async function TableRowsPage({
 
   // スマホの一覧（#269）へ渡す表示用の値。主キー＋表示名になる列だけを1行に出し、全項目は詳細シートで見せる。
   const mobileRows: MobileRow[] = result.rows.map((row) => {
-    const pkFormatted = pkColumns.map((col) => formatCellValue(row[col]));
+    const pkFormatted = pkColumns.map((col) => formatRawValue(row[col]));
     const pkLabel = pkColumns.length > 0 ? pkFormatted.join(", ") : null;
     // 表示名になる列が無い（主キーしか無い等）ときは、主キーを主表示へ回して左の小さな表示は出さない。
+    const primaryColumn = summaryColumn ?? (pkLabel === null ? result.columns[0] : null);
     const primary =
-      summaryColumn !== null
-        ? formatCellValue(row[summaryColumn])
-        : (pkLabel ?? formatCellValue(row[result.columns[0]]));
+      primaryColumn !== null ? formatRawValue(row[primaryColumn]) : (pkLabel ?? "");
     return {
       pkJson: canEditRows
         ? JSON.stringify(Object.fromEntries(pkColumns.map((col, i) => [col, pkFormatted[i]])))
         : null,
       pkLabel: summaryColumn !== null ? pkLabel : null,
       primary,
-      cells: result.columns.map((column) => {
-        const value = row[column];
-        const isNull = value === null || value === undefined;
-        const formatted = formatCellValue(value);
-        const foreignKey = fkByColumn.get(column);
-        return {
-          column,
-          value: formatted,
-          isNull,
-          href: foreignKey && !isNull ? foreignKeyHref(db, foreignKey, formatted) : undefined,
-        };
-      }),
+      primaryDisplay:
+        primaryColumn !== null
+          ? toCell(row, primaryColumn).display
+          : { kind: "text", text: primary, long: false },
+      cells: result.columns.map((column) => toCell(row, column)),
     };
   });
 
@@ -334,7 +316,7 @@ export default async function TableRowsPage({
             <tbody>
               {result.rows.map((row, i) => {
                 const pkValues = Object.fromEntries(
-                  pkColumns.map((col) => [col, formatCellValue(row[col])]),
+                  pkColumns.map((col) => [col, formatRawValue(row[col])]),
                 );
                 const pkJson = JSON.stringify(pkValues);
                 return (
@@ -346,7 +328,7 @@ export default async function TableRowsPage({
                     )}
                     {result.columns.map((column) => (
                       <td key={column} className="px-3 py-2 whitespace-nowrap">
-                        <CellValue db={db} value={row[column]} foreignKey={fkByColumn.get(column)} />
+                        <CellValue variant="table" {...toCell(row, column)} />
                       </td>
                     ))}
                     {canEditRows && (
