@@ -5,6 +5,7 @@ import {
   InvalidIdentifierError,
   ViewNotModifiableError,
 } from "@/lib/identifier";
+import { RowFilterError } from "@/lib/row-filter";
 import { DatabaseNotAllowedError } from "@/lib/target-db";
 
 /** ルートハンドラ共通のエラーハンドリング。既知のドメインエラーは適切なHTTPステータスへ変換する。 */
@@ -15,7 +16,11 @@ export function toErrorResponse(error: unknown): NextResponse {
   if (error instanceof IdentifierNotFoundError) {
     return NextResponse.json({ error: error.message }, { status: 404 });
   }
-  if (error instanceof InvalidIdentifierError || error instanceof ViewNotModifiableError) {
+  if (
+    error instanceof InvalidIdentifierError ||
+    error instanceof ViewNotModifiableError ||
+    error instanceof RowFilterError
+  ) {
     return NextResponse.json({ error: error.message }, { status: 400 });
   }
 

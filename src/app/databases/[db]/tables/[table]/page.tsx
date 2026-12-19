@@ -15,10 +15,18 @@ import {
 } from "@/lib/introspection";
 import { IdentifierNotFoundError } from "@/lib/identifier";
 import { requireSessionForPage } from "@/lib/session";
+import {
+  appendRowFilters,
+  describeRowFilter,
+  parseRowFilters,
+  RowFilterError,
+  type RowFilterCondition,
+} from "@/lib/row-filter";
 import { pickSummaryColumn } from "@/lib/row-summary";
 import { CellValue } from "@/components/cell-value";
 import { ConfirmSubmitButton } from "@/components/confirm-submit-button";
 import { MobileRowList, type MobileRow } from "@/components/mobile-row-list";
+import { RowFilterToolbar } from "@/components/row-filter-panel";
 import { deleteRowsAction } from "./actions";
 
 function foreignKeyHref(db: string, foreignKey: ForeignKeyInfo, formatted: string): string {
@@ -30,19 +38,21 @@ export default async function TableRowsPage({
   searchParams,
 }: {
   params: Promise<{ db: string; table: string }>;
-  searchParams: Promise<{
-    page?: string;
-    sortColumn?: string;
-    sortDirection?: string;
-    search?: string;
-    filterColumn?: string;
-    filterValue?: string;
-    error?: string;
-  }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   await requireSessionForPage();
   const { db, table } = await params;
-  const query = await searchParams;
+  const rawParams = new URLSearchParams();
+  for (const [key, value] of Object.entries(await searchParams)) {
+    for (const item of [value ?? []].flat()) rawParams.append(key, item);
+  }
+  const query = {
+    page: rawParams.get("page") ?? undefined,
+    sortColumn: rawParams.get("sortColumn") ?? undefined,
+    sortDirection: rawParams.get("sortDirection") ?? undefined,
+    search: rawParams.get("search") ?? undefined,
+    error: rawParams.get("error") ?? undefined,
+  };
 
   const entry = await getDatabaseEntry(db);
   if (!entry) {
@@ -58,19 +68,34 @@ export default async function TableRowsPage({
   let foreignKeys: ForeignKeyInfo[] = [];
   let summaryColumn: string | null = null;
   let columnInfos: ColumnInfo[] = [];
+  let filters: RowFilterCondition[] = [];
+  let filterError: string | null = null;
   try {
     kind = await getTableKind(db, table);
-    result = await getTableRows(db, table, {
-      page,
-      sortColumn: query.sortColumn,
-      sortDirection,
-      search: query.search,
-      filterColumn: query.filterColumn,
-      filterValue: query.filterValue,
-    });
+    columnInfos = await getTableColumns(db, table);
+    try {
+      filters = parseRowFilters(rawParams);
+      result = await getTableRows(db, table, {
+        page,
+        sortColumn: query.sortColumn,
+        sortDirection,
+        search: query.search,
+        filters,
+      });
+    } catch (error) {
+      if (!(error instanceof RowFilterError)) throw error;
+      // 条件を外して全件を出すと絞り込んだ結果に見えるため、1件も出さずに理由を伝える。
+      filterError = error.message;
+      result = {
+        columns: columnInfos.map((column) => column.name),
+        rows: [],
+        total: 0,
+        page: 1,
+        pageSize: 50,
+      };
+    }
     pkColumns = await getPrimaryKeyColumns(db, table);
     foreignKeys = await getTableForeignKeys(db, table);
-    columnInfos = await getTableColumns(db, table);
     summaryColumn = pickSummaryColumn(columnInfos, {
       primaryKeyColumns: pkColumns,
       foreignKeyColumns: foreignKeys.map((fk) => fk.columnName),
@@ -126,14 +151,39 @@ export default async function TableRowsPage({
     };
   });
 
-  function buildQuery(overrides: Record<string, string | undefined>): string {
-    const params = new URLSearchParams();
-    const merged = { ...query, ...overrides };
-    for (const [key, value] of Object.entries(merged)) {
+  // 画面内のリンク・フォームが引き継ぐクエリ。旧形式の filterColumn はここで fc/fo/fv にそろう。
+  const baseParams = new URLSearchParams();
+  for (const key of ["search", "sortColumn", "sortDirection", "page"] as const) {
+    const value = query[key];
+    if (value) baseParams.set(key, value);
+  }
+  appendRowFilters(baseParams, filters);
+
+  function buildQuery(
+    overrides: Record<string, string | undefined>,
+    nextFilters: RowFilterCondition[] = filters,
+  ): string {
+    const params = new URLSearchParams(baseParams);
+    for (const key of ["fc", "fo", "fv"]) params.delete(key);
+    appendRowFilters(params, nextFilters);
+    for (const [key, value] of Object.entries(overrides)) {
       if (value) params.set(key, value);
+      else params.delete(key);
     }
     const qs = params.toString();
     return `/databases/${db}/tables/${table}${qs ? `?${qs}` : ""}`;
+  }
+
+  const exportParams = new URLSearchParams();
+  if (query.search) exportParams.set("search", query.search);
+  appendRowFilters(exportParams, filters);
+  const exportQuery = exportParams.toString();
+
+  /** GETフォームの送信で消えないよう、指定したキー以外を hidden で持ち回る。 */
+  function hiddenParams(...exclude: string[]) {
+    return Array.from(baseParams)
+      .filter(([key]) => !exclude.includes(key))
+      .map(([key, value], i) => <input key={i} type="hidden" name={key} value={value} />);
   }
 
   return (
@@ -163,12 +213,11 @@ export default async function TableRowsPage({
         </div>
       </div>
 
-      {query.error && (
+      {(query.error || filterError) && (
         <p className="rounded-md border border-red-300 bg-red-50 px-3 py-2 text-sm text-red-700">
-          {query.error}
+          {filterError ?? query.error}
         </p>
       )}
-
       {isView && (
         <p className="text-muted-foreground rounded-md border px-3 py-2 text-sm">
           これはビューです。レコードの追加・編集・削除、構造の変更はできません（閲覧のみ）。
@@ -181,63 +230,65 @@ export default async function TableRowsPage({
         </p>
       )}
 
-      {query.filterColumn && (
-        <p className="flex flex-wrap items-center gap-2 rounded-md border bg-muted/50 px-3 py-2 text-sm">
-          <span>
-            絞り込み中: {query.filterColumn} = {query.filterValue}
-          </span>
-          <Link
-            href={buildQuery({ filterColumn: undefined, filterValue: undefined, page: undefined })}
-            className="text-primary underline underline-offset-2 hover:no-underline"
-          >
-            解除
-          </Link>
-        </p>
-      )}
-
-      {/* md以上は検索と操作ボタンを1行のツールバーにまとめる。 */}
-      <div className="flex min-w-0 flex-col gap-2 md:flex-row md:items-center md:gap-3">
-        <form className="flex min-w-0 gap-2 md:max-w-md md:flex-1" action="" method="get">
-          <input
-            type="text"
-            name="search"
-            defaultValue={query.search ?? ""}
-            placeholder="キーワード検索"
-            className="min-h-11 min-w-0 flex-1 rounded-md border px-3 py-2 text-sm"
-          />
-          <button
-            type="submit"
-            className="min-h-11 rounded-md border px-4 py-2 text-sm hover:bg-accent"
-          >
-            検索
-          </button>
-        </form>
-        <div className="flex flex-wrap gap-2 md:ml-auto md:shrink-0">
-          <Link
-            href={`/api/databases/${db}/tables/${table}/export/csv${
-              query.search ? `?search=${encodeURIComponent(query.search)}` : ""
-            }`}
-            className="flex min-h-11 items-center rounded-md border px-4 py-2 text-sm whitespace-nowrap hover:bg-accent"
-          >
-            CSV出力
-          </Link>
-          {canWrite && (
+      <RowFilterToolbar
+        // 札のリンクはクライアント遷移になるため、条件が変わったら入力欄を作り直す。
+        key={exportQuery}
+        columns={columnInfos.map(({ name, dataType }) => ({ name, dataType }))}
+        filters={filters}
+        chips={filters.map((filter, i) => ({
+          label: describeRowFilter(filter),
+          href: buildQuery(
+            { page: undefined },
+            filters.filter((_, index) => index !== i),
+          ),
+        }))}
+        clearHref={buildQuery({ page: undefined }, [])}
+        defaultOpen={filterError !== null}
+        hidden={hiddenParams("fc", "fo", "fv", "page")}
+        search={
+          <form className="flex min-w-0 gap-2 md:max-w-md md:flex-1" action="" method="get">
+            {hiddenParams("search", "page")}
+            <input
+              type="text"
+              name="search"
+              defaultValue={query.search ?? ""}
+              placeholder="キーワード検索"
+              className="min-h-11 min-w-0 flex-1 rounded-md border px-3 py-2 text-sm"
+            />
+            <button
+              type="submit"
+              className="min-h-11 rounded-md border px-4 py-2 text-sm hover:bg-accent"
+            >
+              検索
+            </button>
+          </form>
+        }
+        actions={
+          <>
             <Link
-              href={`/databases/${db}/tables/${table}/new`}
+              href={`/api/databases/${db}/tables/${table}/export/csv${
+                exportQuery ? `?${exportQuery}` : ""
+              }`}
+              // ダウンロードのURLなので先読みさせない。
+              prefetch={false}
               className="flex min-h-11 items-center rounded-md border px-4 py-2 text-sm whitespace-nowrap hover:bg-accent"
             >
-              + 追加
+              CSV出力
             </Link>
-          )}
-        </div>
-      </div>
+            {canWrite && (
+              <Link
+                href={`/databases/${db}/tables/${table}/new`}
+                className="flex min-h-11 items-center rounded-md border px-4 py-2 text-sm whitespace-nowrap hover:bg-accent"
+              >
+                + 追加
+              </Link>
+            )}
+          </>
+        }
+      />
 
       <form action="" method="get" className="flex items-center gap-2 md:hidden">
-        {Object.entries(query).map(([key, value]) =>
-          key === "sortColumn" || key === "sortDirection" || !value ? null : (
-            <input key={key} type="hidden" name={key} value={value} />
-          ),
-        )}
+        {hiddenParams("sortColumn", "sortDirection", "page")}
         <select
           defaultValue={query.sortColumn ?? ""}
           name="sortColumn"
@@ -366,7 +417,7 @@ export default async function TableRowsPage({
 
       <div className="flex items-center justify-between text-sm">
         <span className="text-muted-foreground">
-          全 {result.total} 件中 {(page - 1) * result.pageSize + 1}
+          全 {result.total} 件中 {Math.min((page - 1) * result.pageSize + 1, result.total)}
           〜{Math.min(page * result.pageSize, result.total)} 件
         </span>
         <div className="flex items-center gap-2">
