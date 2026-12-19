@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { describeCell, formatRawValue } from "@/lib/cell-display";
+import { resolveColumnPreference, type ColumnPreference } from "@/lib/column-preference";
 import { getDatabaseEntry } from "@/lib/config";
 import {
   getPrimaryKeyColumns,
@@ -22,8 +23,10 @@ import {
   RowFilterError,
   type RowFilterCondition,
 } from "@/lib/row-filter";
+import { getTablePreference } from "@/lib/table-preference";
 import { pickSummaryColumn } from "@/lib/row-summary";
 import { CellValue } from "@/components/cell-value";
+import { ColumnSettingsDialog } from "@/components/column-settings-dialog";
 import { ConfirmSubmitButton } from "@/components/confirm-submit-button";
 import { MobileRowList, type MobileRow } from "@/components/mobile-row-list";
 import { RowFilterToolbar } from "@/components/row-filter-panel";
@@ -40,7 +43,7 @@ export default async function TableRowsPage({
   params: Promise<{ db: string; table: string }>;
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
-  await requireSessionForPage();
+  const session = await requireSessionForPage();
   const { db, table } = await params;
   const rawParams = new URLSearchParams();
   for (const [key, value] of Object.entries(await searchParams)) {
@@ -52,6 +55,8 @@ export default async function TableRowsPage({
     sortDirection: rawParams.get("sortDirection") ?? undefined,
     search: rawParams.get("search") ?? undefined,
     error: rawParams.get("error") ?? undefined,
+    /** "1" なら、隠した列もこの表示だけ出す（#271）。 */
+    all: rawParams.get("all") ?? undefined,
   };
 
   const entry = await getDatabaseEntry(db);
@@ -66,7 +71,8 @@ export default async function TableRowsPage({
   let kind: TableKind = "table";
   let pkColumns: string[] = [];
   let foreignKeys: ForeignKeyInfo[] = [];
-  let summaryColumn: string | null = null;
+  let autoSummaryColumn: string | null = null;
+  let preference: ColumnPreference | null = null;
   let columnInfos: ColumnInfo[] = [];
   let filters: RowFilterCondition[] = [];
   let filterError: string | null = null;
@@ -96,10 +102,11 @@ export default async function TableRowsPage({
     }
     pkColumns = await getPrimaryKeyColumns(db, table);
     foreignKeys = await getTableForeignKeys(db, table);
-    summaryColumn = pickSummaryColumn(columnInfos, {
+    autoSummaryColumn = pickSummaryColumn(columnInfos, {
       primaryKeyColumns: pkColumns,
       foreignKeyColumns: foreignKeys.map((fk) => fk.columnName),
     });
+    preference = await getTablePreference(session.user.id, db, table);
   } catch (error) {
     if (error instanceof IdentifierNotFoundError) {
       notFound();
@@ -108,6 +115,15 @@ export default async function TableRowsPage({
   }
   const fkByColumn = new Map(foreignKeys.map((fk) => [fk.columnName, fk]));
   const columnByName = new Map(columnInfos.map((column) => [column.name, column]));
+
+  // 表示する列と順番（#271）。隠すのは一覧の表だけで、詳細シートと編集画面は全列を出す。
+  const columnView = resolveColumnPreference(result.columns, preference);
+  const showAll = query.all === "1";
+  const tableColumns = showAll ? columnView.ordered : columnView.visible;
+  const hiddenCount = columnView.ordered.length - columnView.visible.length;
+  const summaryColumn = columnView.summaryColumn ?? autoSummaryColumn;
+  // 主な列が主キーそのもののときは、同じ値を2つ並べない。
+  const summaryIsPk = pkColumns.length === 1 && pkColumns[0] === summaryColumn;
 
   /** 表の1セル・詳細シートの1項目ぶんの表示内容。外部キーの値は参照先の絞り込み一覧へのリンクにする。 */
   function toCell(row: Record<string, unknown>, column: string) {
@@ -141,13 +157,13 @@ export default async function TableRowsPage({
       pkJson: canEditRows
         ? JSON.stringify(Object.fromEntries(pkColumns.map((col, i) => [col, pkFormatted[i]])))
         : null,
-      pkLabel: summaryColumn !== null ? pkLabel : null,
+      pkLabel: summaryColumn !== null && !summaryIsPk ? pkLabel : null,
       primary,
       primaryDisplay:
         primaryColumn !== null
           ? toCell(row, primaryColumn).display
           : { kind: "text", text: primary, long: false },
-      cells: result.columns.map((column) => toCell(row, column)),
+      cells: columnView.ordered.map((column) => toCell(row, column)),
     };
   });
 
@@ -265,6 +281,17 @@ export default async function TableRowsPage({
         }
         actions={
           <>
+            <ColumnSettingsDialog
+              db={db}
+              table={table}
+              columns={columnView.settings.map((setting) => ({
+                ...setting,
+                type: columnByName.get(setting.name)?.dataType ?? "",
+                isPrimaryKey: pkColumns.includes(setting.name),
+              }))}
+              summaryColumn={columnView.summaryColumn}
+              autoSummaryColumn={autoSummaryColumn}
+            />
             <Link
               href={`/api/databases/${db}/tables/${table}/export/csv${
                 exportQuery ? `?${exportQuery}` : ""
@@ -286,6 +313,19 @@ export default async function TableRowsPage({
           </>
         }
       />
+
+      {hiddenCount > 0 && (
+        <p className="text-muted-foreground hidden text-sm md:block">
+          {showAll ? "一時的にすべての列を表示しています" : `${hiddenCount}列を非表示にしています`}
+          {" · "}
+          <Link
+            href={buildQuery({ all: showAll ? undefined : "1" })}
+            className="text-primary underline underline-offset-2 hover:no-underline"
+          >
+            {showAll ? "設定どおりに戻す" : "一時的にすべて表示"}
+          </Link>
+        </p>
+      )}
 
       <form action="" method="get" className="flex items-center gap-2 md:hidden">
         {hiddenParams("sortColumn", "sortDirection", "page")}
@@ -341,7 +381,7 @@ export default async function TableRowsPage({
             <thead className="sticky top-0 z-10">
               <tr className="[&>th]:bg-muted [&>th]:shadow-[inset_0_-1px_0_var(--border)]">
                 {canEditRows && <th className="px-3 py-2" />}
-                {result.columns.map((column) => {
+                {tableColumns.map((column) => {
                   const isSorted = query.sortColumn === column;
                   const nextDirection =
                     isSorted && sortDirection === "asc" ? "desc" : "asc";
@@ -377,7 +417,7 @@ export default async function TableRowsPage({
                         <input type="checkbox" name="__pk" value={pkJson} />
                       </td>
                     )}
-                    {result.columns.map((column) => (
+                    {tableColumns.map((column) => (
                       <td key={column} className="px-3 py-2 whitespace-nowrap">
                         <CellValue variant="table" {...toCell(row, column)} />
                       </td>
@@ -398,7 +438,7 @@ export default async function TableRowsPage({
               {result.rows.length === 0 && (
                 <tr>
                   <td
-                    colSpan={result.columns.length + (canEditRows ? 2 : 0) || 1}
+                    colSpan={tableColumns.length + (canEditRows ? 2 : 0) || 1}
                     className="text-muted-foreground px-3 py-6 text-center"
                   >
                     レコードがありません
