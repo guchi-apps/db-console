@@ -3,16 +3,11 @@ import type { PoolConnection as CorePoolConnection, RowDataPacket } from "mysql2
 import type { Pool } from "mysql2/promise";
 
 import { assertBaseTableExists, qualifyTable, quoteColumn } from "@/lib/identifier";
+import { buildRowWhere, type RowFilterCondition, type RowWhere } from "@/lib/row-filter";
 import { getPoolForOperation } from "@/lib/target-db";
 import { getPrimaryKeyColumns, getTableColumns, type ColumnInfo } from "@/lib/introspection";
 
 const BATCH_SIZE = 500;
-
-/** 呼び出し側が組み立てた絞り込み条件（WHERE の中身）。 */
-interface RowFilter {
-  sql: string;
-  params: unknown[];
-}
 
 /**
  * キーセット方式で読み進めてよい主キーの型。
@@ -72,7 +67,7 @@ async function* streamTableRows(
   databaseName: string,
   tableName: string,
   columns: ColumnInfo[],
-  filter?: RowFilter,
+  filter?: RowWhere,
 ): AsyncGenerator<RowDataPacket> {
   const qualifiedTable = qualifyTable(databaseName, tableName);
   const pkColumns = (await getPrimaryKeyColumns(databaseName, tableName)).map((name) =>
@@ -164,24 +159,15 @@ function csvEscape(value: unknown): string {
 export async function* streamTableCsvRows(
   databaseName: string,
   tableName: string,
-  options: { search?: string } = {},
+  options: { search?: string; filters?: RowFilterCondition[] } = {},
 ): AsyncGenerator<string> {
   const pool = await getPoolForOperation(databaseName, "read-only");
   const columns = await getTableColumns(databaseName, tableName);
   const columnNames = columns.map((c) => c.name);
+  // 条件の誤りは、ヘッダー行を返してストリームが始まる前に例外にする。
+  const filter = buildRowWhere(columns, options.filters ?? [], options.search);
 
   yield columnNames.map(csvEscape).join(",") + "\r\n";
-
-  let filter: RowFilter | undefined;
-  if (options.search) {
-    const searchableColumns = columns.filter((c) => /char|text|varchar/i.test(c.dataType));
-    if (searchableColumns.length > 0) {
-      filter = {
-        sql: searchableColumns.map((c) => `${quoteColumn(c.name)} LIKE ?`).join(" OR "),
-        params: searchableColumns.map(() => `%${options.search}%`),
-      };
-    }
-  }
 
   for await (const row of streamTableRows(pool, databaseName, tableName, columns, filter)) {
     yield columnNames.map((c) => csvEscape(row[c])).join(",") + "\r\n";

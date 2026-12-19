@@ -1,5 +1,6 @@
 import { toErrorResponse } from "@/lib/api-error";
 import { asyncGeneratorToStream, streamTableCsvRows } from "@/lib/export";
+import { parseRowFilters } from "@/lib/row-filter";
 import { requireSessionForApi } from "@/lib/session";
 
 export async function GET(
@@ -10,10 +11,12 @@ export async function GET(
   if (response) return response;
 
   const { db, table } = await params;
-  const search = new URL(request.url).searchParams.get("search") ?? undefined;
+  const searchParams = new URL(request.url).searchParams;
+  const search = searchParams.get("search") ?? undefined;
 
   try {
-    const generator = streamTableCsvRows(db, table, { search });
+    const filters = parseRowFilters(searchParams);
+    const generator = streamTableCsvRows(db, table, { search, filters });
     // 最初の.next()を先に取得することで、許可リスト検証等のエラーをストリーム開始前に
     // 同期的にハンドリングできるようにする（ReadableStream内で例外が起きると
     // レスポンスが壊れたまま返ってしまうため）。
