@@ -323,10 +323,15 @@ issue-deck の新方式リリースは、`deploy.yml` に `APP_COMMIT_SHA` と `
 レイアウトの分割（`databases/[db]/layout.tsx` を作ってシェルを移す）が要る。
 
 **スマホのレコード一覧は「主キー＋表示名の1行」＋タップで詳細シート（#269）。** 1行に出す列は
-`pickSummaryColumn()`（`src/lib/row-summary.ts`）が列名と型から推測する（テーブルごとの指定は #271）。
+`pickSummaryColumn()`（`src/lib/row-summary.ts`）が列名と型から推測する（利用者の指定があれば優先）。
 一覧と詳細シートは `MobileRowList`（`src/components/mobile-row-list.tsx`）。行のチェックは一括削除の
 `<form>` の内側にあり `__pk` を送る。シートはポータルでそのフォームの外へ出るため、1件削除は
 シート内に自前の `<form action={deleteRowsAction}>` を持つ（フォームの入れ子にはならない）。
+
+**表示する列・並び順・スマホの主な列は、ユーザー × DB × テーブル単位で保存する（#271。`TablePreference`）。**
+保存値は直接使わず `resolveColumnPreference()`（`src/lib/column-preference.ts`）で現在の列に合わせる
+（列の追加・削除で画面を壊さないため）。隠すのは一覧の表だけで、詳細シート・編集画面・CSV出力は全列。
+主な列が未指定なら `pickSummaryColumn()` の推測を使う。
 
 **レコードの値の見せ方は `describeCell()`（`src/lib/cell-display.ts`）と `CellValue`
 （`src/components/cell-value.tsx`）に集める（#270）。** PCの表・スマホの1行・詳細シートで共用する。
