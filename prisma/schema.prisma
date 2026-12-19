@@ -24,6 +24,7 @@ model User {
   userPreference UserPreference?
   tablePreferences TablePreference[]
   pinnedTables     PinnedTable[]
+  savedSqls        SavedSql[]
 }
 
 // Supabase の JWT には含まれない、db-console 独自のセッション管理情報
@@ -121,6 +122,22 @@ model SqlHistory {
   createdAt    DateTime     @default(now())
 
   @@index([userId, createdAt])
+}
+
+// SQL実行画面で名前を付けて保存したSQL（#273）。ユーザー × DB ごとで、本人にだけ見える。
+// name と databaseName の照合順序はマイグレーションで utf8mb4_bin にしている
+// （大文字小文字・濁点だけが違う名前を同じ扱いにして上書きしないため）。
+model SavedSql {
+  id           String   @id @default(cuid())
+  userId       String
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  databaseName String   @db.VarChar(64)
+  name         String   @db.VarChar(100)
+  sqlText      String   @db.Text
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@unique([userId, databaseName, name])
 }
 
 enum RowViewMode {
