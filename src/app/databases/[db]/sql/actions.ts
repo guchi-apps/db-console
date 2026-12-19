@@ -1,12 +1,14 @@
 "use server";
 
 import type { Prisma } from "@prisma/client";
+import { revalidatePath } from "next/cache";
 
 import { writeAuditLogSafely } from "@/lib/audit";
 import { requireUserId } from "@/lib/session";
 import { isReauthValid } from "@/lib/reauth";
 import { isSchemaChangeSql } from "@/lib/sql-guard";
 import { executeSql, type SqlExecutionResult } from "@/lib/sql-execute";
+import { deleteSavedSql, saveSql, type SaveSqlResult } from "@/lib/saved-sql";
 import { db as prismaDb } from "@/lib/db";
 
 export interface SqlActionState {
@@ -103,4 +105,37 @@ export async function executeSqlAction(
     status: "SUCCESS",
   });
   return { sql, result };
+}
+
+/** 入力中のSQLを名前を付けて保存する（#273）。保存するだけで実行はしない。 */
+export async function saveSqlAction(
+  databaseName: string,
+  name: string,
+  sqlText: string,
+  overwrite: boolean,
+): Promise<SaveSqlResult> {
+  try {
+    const userId = await requireUserId();
+    const result = await saveSql({ userId, databaseName, name, sqlText, overwrite });
+    if (result.status === "saved") revalidatePath(`/databases/${databaseName}/sql`);
+    return result;
+  } catch (error) {
+    console.error(`SQLの保存に失敗しました (${databaseName})`, error);
+    return { status: "error", message: "SQLを保存できませんでした" };
+  }
+}
+
+export async function deleteSavedSqlAction(
+  databaseName: string,
+  id: string,
+): Promise<{ error?: string }> {
+  try {
+    const userId = await requireUserId();
+    await deleteSavedSql(userId, databaseName, id);
+    revalidatePath(`/databases/${databaseName}/sql`);
+    return {};
+  } catch (error) {
+    console.error(`保存したSQLの削除に失敗しました (${databaseName})`, error);
+    return { error: "削除できませんでした" };
+  }
 }

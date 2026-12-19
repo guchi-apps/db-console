@@ -7,7 +7,9 @@ import { isReauthValid } from "@/lib/reauth";
 import { db as prismaDb } from "@/lib/db";
 import { SchemaChangeNotice } from "@/components/schema-change-notice";
 import { MAX_RESULT_ROWS } from "@/lib/sql-execute";
-import { SqlForm } from "./sql-form";
+import { listSavedSql } from "@/lib/saved-sql";
+import { formatJstDateTime } from "@/lib/format-date";
+import { SqlWorkspace } from "./sql-workspace";
 
 export default async function SqlPage({ params }: { params: Promise<{ db: string }> }) {
   const session = await requireSessionForPage();
@@ -24,6 +26,7 @@ export default async function SqlPage({ params }: { params: Promise<{ db: string
     orderBy: { createdAt: "desc" },
     take: 20,
   });
+  const savedSqls = await listSavedSql(session.user.id, db);
 
   return (
     <main className="mx-auto flex w-full min-w-0 max-w-4xl flex-1 flex-col gap-6 p-6 md:max-w-6xl md:p-8">
@@ -49,58 +52,20 @@ export default async function SqlPage({ params }: { params: Promise<{ db: string
 
       <SchemaChangeNotice verified={reauthVerified} returnTo={`/databases/${db}/sql`} />
 
-      <SqlForm db={db} reauthVerified={reauthVerified} />
-
-      <section className="flex flex-col gap-2">
-        <h2 className="font-medium">実行履歴（直近20件）</h2>
-        <div className="max-h-[60vh] overflow-auto rounded-lg border">
-          <table className="w-full text-sm">
-            {/* 縦スクロールしても列名が見えるよう固定する。tr の背景はセルの下に隠れるため th に塗る。 */}
-            <thead className="sticky top-0 z-10">
-              <tr className="[&>th]:bg-muted [&>th]:shadow-[inset_0_-1px_0_var(--border)]">
-                <th className="px-3 py-2 text-left font-medium">日時</th>
-                <th className="px-3 py-2 text-left font-medium">種別</th>
-                <th className="px-3 py-2 text-left font-medium">SQL</th>
-                <th className="px-3 py-2 text-left font-medium">結果</th>
-                <th className="px-3 py-2 text-left font-medium">実行時間</th>
-              </tr>
-            </thead>
-            <tbody>
-              {history.map((h) => (
-                <tr key={h.id} className="border-b last:border-0 hover:bg-accent/50">
-                  <td className="px-3 py-2 whitespace-nowrap">
-                    {h.createdAt.toISOString()}
-                  </td>
-                  <td className="px-3 py-2">{h.queryType}</td>
-                  <td
-                    className="max-w-xs truncate px-3 py-2 font-mono text-xs md:max-w-lg"
-                    title={h.sqlText}
-                  >
-                    {h.sqlText}
-                  </td>
-                  <td className="px-3 py-2">
-                    {h.status === "SUCCESS" ? (
-                      <span className="text-green-700">成功</span>
-                    ) : (
-                      <span className="text-red-700" title={h.errorMessage ?? undefined}>
-                        失敗
-                      </span>
-                    )}
-                  </td>
-                  <td className="px-3 py-2">{h.durationMs}ms</td>
-                </tr>
-              ))}
-              {history.length === 0 && (
-                <tr>
-                  <td colSpan={5} className="text-muted-foreground px-3 py-6 text-center">
-                    実行履歴がありません
-                  </td>
-                </tr>
-              )}
-            </tbody>
-          </table>
-        </div>
-      </section>
+      <SqlWorkspace
+        db={db}
+        reauthVerified={reauthVerified}
+        savedSqls={savedSqls}
+        history={history.map((h) => ({
+          id: h.id,
+          executedAt: formatJstDateTime(h.createdAt),
+          queryType: h.queryType,
+          sqlText: h.sqlText,
+          succeeded: h.status === "SUCCESS",
+          errorMessage: h.errorMessage,
+          durationMs: h.durationMs,
+        }))}
+      />
     </main>
   );
 }
