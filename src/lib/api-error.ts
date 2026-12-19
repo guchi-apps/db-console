@@ -5,7 +5,7 @@ import {
   InvalidIdentifierError,
   ViewNotModifiableError,
 } from "@/lib/identifier";
-import { RowFilterError } from "@/lib/row-filter";
+import { RowFilterError, RowSortError } from "@/lib/row-filter";
 import { DatabaseNotAllowedError } from "@/lib/target-db";
 
 /** ルートハンドラ共通のエラーハンドリング。既知のドメインエラーは適切なHTTPステータスへ変換する。 */
@@ -19,7 +19,8 @@ export function toErrorResponse(error: unknown): NextResponse {
   if (
     error instanceof InvalidIdentifierError ||
     error instanceof ViewNotModifiableError ||
-    error instanceof RowFilterError
+    error instanceof RowFilterError ||
+    error instanceof RowSortError
   ) {
     return NextResponse.json({ error: error.message }, { status: 400 });
   }

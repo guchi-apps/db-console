@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useActionState, type Ref } from "react";
 
 import { isSchemaChangeSql } from "@/lib/sql-guard";
 import { SchemaChangeConfirmButton } from "@/components/schema-change-confirm-button";
@@ -17,11 +17,23 @@ function formatCellValue(value: unknown): string {
   return String(value);
 }
 
-export function SqlForm({ db, reauthVerified }: { db: string; reauthVerified: boolean }) {
+export function SqlForm({
+  db,
+  reauthVerified,
+  draft,
+  onDraftChange,
+  textareaRef,
+}: {
+  db: string;
+  reauthVerified: boolean;
+  /** 入力欄の中身。保存済み・履歴から呼び出せるよう、親が持つ（#273）。 */
+  draft: string;
+  onDraftChange: (value: string) => void;
+  textareaRef?: Ref<HTMLTextAreaElement>;
+}) {
   const initialState: SqlActionState = { sql: "" };
   const [state, formAction, isPending] = useActionState(executeSqlAction, initialState);
-  // 入力中のSQLが構造変更かどうかで送信ボタンを切り替えるため、textarea の内容を追う。
-  const [draft, setDraft] = useState("");
+  // 呼び出したSQLも含め、表示中の内容で送信ボタンを切り替える（構造変更なら確認を挟む）。
   const isSchemaChange = isSchemaChangeSql(draft);
 
   return (
@@ -29,9 +41,10 @@ export function SqlForm({ db, reauthVerified }: { db: string; reauthVerified: bo
       <form action={formAction} className="flex flex-col gap-2">
         <input type="hidden" name="__db" value={db} />
         <textarea
+          ref={textareaRef}
           name="sql"
-          defaultValue={state.sql}
-          onChange={(event) => setDraft(event.target.value)}
+          value={draft}
+          onChange={(event) => onDraftChange(event.target.value)}
           required
           rows={6}
           placeholder="SELECT * FROM ... / SHOW CREATE TABLE ... / EXPLAIN SELECT ... のようなSQLを1文だけ入力してください"

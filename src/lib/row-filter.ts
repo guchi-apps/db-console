@@ -6,7 +6,7 @@
  *
  * **解釈できない条件は黙って捨てずに `RowFilterError` にする。** 捨てると絞り込みが外れて結果が広がる。
  */
-import { quoteColumn } from "@/lib/identifier";
+import { InvalidIdentifierError, quoteColumn } from "@/lib/identifier";
 
 export const FILTER_OPERATORS = [
   { value: "eq", label: "＝（等しい）" },
@@ -50,6 +50,14 @@ export class RowFilterError extends Error {
   constructor(message: string) {
     super(message);
     this.name = "RowFilterError";
+  }
+}
+
+/** 並び替えに使えない列を指定されたときのエラー（#286）。 */
+export class RowSortError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "RowSortError";
   }
 }
 
@@ -108,6 +116,21 @@ function likePattern(value: string): string {
 
 const COMPARISONS = { eq: "=", ne: "<>", gt: ">", ge: ">=", lt: "<", le: "<=" } as const;
 
+/**
+ * 実在する列名でも、識別子として扱えない文字（英数字と `_` 以外）を含むものは SQL へ入れない。
+ * 画面全体のエラーにせず、条件の誤りと同じ形で伝える。
+ */
+function quoteFilterColumn(name: string): string {
+  try {
+    return quoteColumn(name);
+  } catch (error) {
+    if (!(error instanceof InvalidIdentifierError)) throw error;
+    throw new RowFilterError(
+      `列名に英数字と _ 以外を含むため、絞り込み・キーワード検索に使えません: ${name}`,
+    );
+  }
+}
+
 function buildCondition(columns: RowFilterColumn[], filter: RowFilterCondition): RowWhere {
   // 列名はURL由来なので、information_schema から読んだ実在の列名に置き換えて使う
   // （MariaDBの列名は大文字小文字を区別しない）。
@@ -117,7 +140,7 @@ function buildCondition(columns: RowFilterColumn[], filter: RowFilterCondition):
   if (!column) {
     throw new RowFilterError(`カラムが見つかりません: ${filter.column}`);
   }
-  const name = quoteColumn(column.name);
+  const name = quoteFilterColumn(column.name);
 
   if (filter.operator === "null") return { sql: `${name} IS NULL`, params: [] };
   if (filter.operator === "notnull") return { sql: `${name} IS NOT NULL`, params: [] };
@@ -149,7 +172,7 @@ export function buildRowWhere(
     const searchable = columns.filter((c) => /char|text/i.test(c.dataType));
     if (searchable.length > 0) {
       parts.push({
-        sql: `(${searchable.map((c) => `${quoteColumn(c.name)} LIKE ? ESCAPE '!'`).join(" OR ")})`,
+        sql: `(${searchable.map((c) => `${quoteFilterColumn(c.name)} LIKE ? ESCAPE '!'`).join(" OR ")})`,
         params: searchable.map(() => likePattern(search)),
       });
     }

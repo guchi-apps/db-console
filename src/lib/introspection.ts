@@ -13,11 +13,12 @@ import {
   assertSafeTableName,
   assertTableExists,
   IdentifierNotFoundError,
+  InvalidIdentifierError,
   qualifyTable,
   quoteColumn,
   quoteIdentifier,
 } from "@/lib/identifier";
-import { buildRowWhere, type RowFilterCondition } from "@/lib/row-filter";
+import { buildRowWhere, RowSortError, type RowFilterCondition } from "@/lib/row-filter";
 import { buildDatabaseRelations, type DatabaseRelations } from "@/lib/relations";
 import { getPoolForOperation } from "@/lib/target-db";
 
@@ -354,7 +355,14 @@ export async function getTableRows(
 
   let orderClause = "";
   if (options.sortColumn) {
-    await assertColumnExists(pool, databaseName, tableName, options.sortColumn);
+    try {
+      await assertColumnExists(pool, databaseName, tableName, options.sortColumn);
+    } catch (error) {
+      if (!(error instanceof InvalidIdentifierError)) throw error;
+      throw new RowSortError(
+        `列名に英数字と _ 以外を含むため、並び替えに使えません: ${options.sortColumn}`,
+      );
+    }
     const direction = options.sortDirection === "desc" ? "DESC" : "ASC";
     orderClause = ` ORDER BY ${quoteColumn(options.sortColumn)} ${direction}`;
   }

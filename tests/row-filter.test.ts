@@ -104,4 +104,11 @@ describe("buildRowWhere", () => {
     expect(() => buildRowWhere(columns, [condition("id", "eq")])).toThrow("値を入力");
     expect(() => buildRowWhere(columns, [condition("title", "contains")])).toThrow("値を入力");
   });
+
+  it("識別子にできない文字を含む列は、条件でも検索でも RowFilterError にする", () => {
+    const japanese = [...columns, { name: "備考", dataType: "varchar" }];
+    expect(() => buildRowWhere(japanese, [condition("備考", "eq", "x")])).toThrow(RowFilterError);
+    expect(() => buildRowWhere(japanese, [], "x")).toThrow(RowFilterError);
+    expect(buildRowWhere(japanese, [condition("id", "eq", "1")])?.sql).toBe("`id` = ?");
+  });
 });
