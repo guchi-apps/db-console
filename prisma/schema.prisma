@@ -23,6 +23,7 @@ model User {
   sqlHistories   SqlHistory[]
   userPreference UserPreference?
   tablePreferences TablePreference[]
+  pinnedTables     PinnedTable[]
 }
 
 // Supabase の JWT には含まれない、db-console 独自のセッション管理情報
@@ -146,6 +147,18 @@ model TablePreference {
   columnsJson   String   @db.MediumText // [{ name, visible }] を表示順に並べたJSON
   summaryColumn String?  @db.VarChar(64)
   updatedAt     DateTime @updatedAt
+
+  @@id([userId, databaseName, tableName])
+}
+
+// よく開くテーブルのピン留め（ユーザーごと、#274）。テーブルが実在するかはここでは保証せず、
+// 表示時に information_schema と突き合わせる（src/lib/pinned-table.ts）。
+model PinnedTable {
+  userId       String
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  databaseName String   @db.VarChar(64)
+  tableName    String   @db.VarChar(64)
+  createdAt    DateTime @default(now())
 
   @@id([userId, databaseName, tableName])
 }

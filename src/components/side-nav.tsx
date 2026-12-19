@@ -3,9 +3,11 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Database, Home, Network, Settings } from "lucide-react";
+import { Database, Home, Network, Settings, TriangleAlert, X } from "lucide-react";
 
+import { unpinTableAction } from "@/app/databases/[db]/tables/[table]/pin-actions";
 import { APP_ICON_BACKGROUND, APP_NAME, AppIconGlyph } from "@/lib/app-branding";
+import type { PinnedTableEntry } from "@/lib/pinned-table";
 
 type NavDatabase = { name: string };
 type NavTable = { name: string; kind: "table" | "view" };
@@ -32,9 +34,11 @@ function activeTableOf(pathname: string): string | null {
  */
 export function SideNav({
   databases,
+  pins,
   email,
 }: {
   databases: NavDatabase[];
+  pins: PinnedTableEntry[];
   email?: string;
 }) {
   const pathname = usePathname();
@@ -79,6 +83,21 @@ export function SideNav({
         <NavLink href="/" icon={Home} active={pathname === "/"}>
           ホーム
         </NavLink>
+
+        {pins.length > 0 && (
+          <>
+            <p className="text-muted-foreground px-2 pt-3 pb-1 text-xs font-semibold tracking-wider">
+              ピン留め
+            </p>
+            {pins.map((pin) => (
+              <PinnedNavItem
+                key={`${pin.databaseName}/${pin.tableName}`}
+                pin={pin}
+                active={pin.databaseName === activeDb && pin.tableName === activeTable}
+              />
+            ))}
+          </>
+        )}
 
         <p className="text-muted-foreground px-2 pt-3 pb-1 text-xs font-semibold tracking-wider uppercase">
           データベース
@@ -164,6 +183,44 @@ export function SideNav({
         </form>
       </div>
     </aside>
+  );
+}
+
+function PinnedNavItem({ pin, active }: { pin: PinnedTableEntry; active: boolean }) {
+  if (pin.missing) {
+    return (
+      <div
+        className="text-muted-foreground flex items-center gap-1.5 px-2 py-1 text-xs"
+        title={`${pin.databaseName}.${pin.tableName} は見つかりません`}
+      >
+        <TriangleAlert className="h-3.5 w-3.5 shrink-0" aria-label="見つかりません" />
+        <span className="min-w-0 flex-1 truncate font-mono line-through">{pin.tableName}</span>
+        <span className="max-w-[40%] shrink-0 truncate">{pin.databaseName}</span>
+        <form action={unpinTableAction} className="flex">
+          <input type="hidden" name="__db" value={pin.databaseName} />
+          <input type="hidden" name="__table" value={pin.tableName} />
+          <button
+            type="submit"
+            className="hover:bg-accent rounded p-0.5"
+            aria-label={`${pin.databaseName} の ${pin.tableName} のピン留めを外す`}
+          >
+            <X className="h-3.5 w-3.5" />
+          </button>
+        </form>
+      </div>
+    );
+  }
+  return (
+    <Link
+      href={`/databases/${pin.databaseName}/tables/${pin.tableName}`}
+      className={`flex shrink-0 items-center justify-between gap-2 rounded-md px-2 py-1 text-xs ${
+        active ? "bg-accent text-foreground font-medium" : "hover:bg-accent/60"
+      }`}
+      title={`${pin.databaseName}.${pin.tableName}`}
+    >
+      <span className="min-w-0 truncate font-mono">{pin.tableName}</span>
+      <span className="text-muted-foreground max-w-[45%] shrink-0 truncate">{pin.databaseName}</span>
+    </Link>
   );
 }
 
