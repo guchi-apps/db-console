@@ -53,6 +53,14 @@ export class RowFilterError extends Error {
   }
 }
 
+/** 並び替えに使えない列を指定されたときのエラー（#286）。 */
+export class RowSortError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "RowSortError";
+  }
+}
+
 export function operatorNeedsValue(operator: FilterOperator): boolean {
   return operator !== "null" && operator !== "notnull";
 }

@@ -23,6 +23,7 @@ import {
   describeRowFilter,
   parseRowFilters,
   RowFilterError,
+  RowSortError,
   type RowFilterCondition,
 } from "@/lib/row-filter";
 import { getTablePreference } from "@/lib/table-preference";
@@ -79,18 +80,23 @@ export default async function TableRowsPage({
   let columnInfos: ColumnInfo[] = [];
   let filters: RowFilterCondition[] = [];
   let filterError: string | null = null;
+  let sortError: string | null = null;
+  let sortColumn = query.sortColumn;
   try {
     kind = await getTableKind(db, table);
     columnInfos = await getTableColumns(db, table);
     try {
       filters = parseRowFilters(rawParams);
-      result = await getTableRows(db, table, {
-        page,
-        sortColumn: query.sortColumn,
-        sortDirection,
-        search: query.search,
-        filters,
-      });
+      const options = { page, sortDirection, search: query.search, filters } as const;
+      try {
+        result = await getTableRows(db, table, { ...options, sortColumn });
+      } catch (error) {
+        if (!(error instanceof RowSortError)) throw error;
+        // 並び順は結果の中身を変えないので、並び替えだけを外して一覧を出し、理由を伝える。
+        sortError = error.message;
+        sortColumn = undefined;
+        result = await getTableRows(db, table, options);
+      }
     } catch (error) {
       if (!(error instanceof RowFilterError)) throw error;
       // 条件を外して全件を出すと絞り込んだ結果に見えるため、1件も出さずに理由を伝える。
@@ -175,8 +181,9 @@ export default async function TableRowsPage({
 
   // 画面内のリンク・フォームが引き継ぐクエリ。旧形式の filterColumn はここで fc/fo/fv にそろう。
   const baseParams = new URLSearchParams();
+  // 使えなかった並び替えは、画面内のリンク・フォームへ引き継がない。
   for (const key of ["search", "sortColumn", "sortDirection", "page"] as const) {
-    const value = query[key];
+    const value = key === "sortColumn" ? sortColumn : query[key];
     if (value) baseParams.set(key, value);
   }
   appendRowFilters(baseParams, filters);
@@ -250,9 +257,9 @@ export default async function TableRowsPage({
         </div>
       </div>
 
-      {(query.error || filterError) && (
+      {(query.error || filterError || sortError) && (
         <p className="rounded-md border border-red-300 bg-red-50 px-3 py-2 text-sm text-red-700">
-          {filterError ?? query.error}
+          {filterError ?? sortError ?? query.error}
         </p>
       )}
       {isView && (
@@ -354,7 +361,7 @@ export default async function TableRowsPage({
       <form action="" method="get" className="flex items-center gap-2 md:hidden">
         {hiddenParams("sortColumn", "sortDirection", "page")}
         <select
-          defaultValue={query.sortColumn ?? ""}
+          defaultValue={sortColumn ?? ""}
           name="sortColumn"
           className="min-h-11 min-w-0 flex-1 rounded-md border px-3 py-2 text-sm"
         >
@@ -406,7 +413,7 @@ export default async function TableRowsPage({
               <tr className="[&>th]:bg-muted [&>th]:shadow-[inset_0_-1px_0_var(--border)]">
                 {canEditRows && <th className="px-3 py-2" />}
                 {tableColumns.map((column) => {
-                  const isSorted = query.sortColumn === column;
+                  const isSorted = sortColumn === column;
                   const nextDirection =
                     isSorted && sortDirection === "asc" ? "desc" : "asc";
                   return (
