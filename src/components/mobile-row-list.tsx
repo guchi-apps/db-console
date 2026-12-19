@@ -6,15 +6,15 @@ import Link from "next/link";
 import { useState } from "react";
 
 import { deleteRowsAction } from "@/app/databases/[db]/tables/[table]/actions";
+import { CellValue } from "@/components/cell-value";
 import { ConfirmSubmitButton } from "@/components/confirm-submit-button";
 import { buttonVariants } from "@/components/ui/button";
+import type { CellDisplay } from "@/lib/cell-display";
 import { cn } from "@/lib/utils";
 
 export interface MobileRowCell {
   column: string;
-  /** 表示用に文字列化した値。NULL のときは "NULL"。 */
-  value: string;
-  isNull: boolean;
+  display: CellDisplay;
   /** 外部キーの列なら、参照先テーブルをその値で絞り込んだ一覧へのリンク。 */
   href?: string;
 }
@@ -24,8 +24,9 @@ export interface MobileRow {
   pkJson: string | null;
   /** 行の左に小さく出す主キーの値。複合主キーは ", " 区切り。 */
   pkLabel: string | null;
-  /** 行の主表示。表示名になる列の値（無ければ先頭の列の値）。 */
+  /** 行の主表示の生の文字列（読み上げ用）。表示名になる列の値（無ければ主キーか先頭の列の値）。 */
   primary: string;
+  primaryDisplay: CellDisplay;
   cells: MobileRowCell[];
 }
 
@@ -93,7 +94,9 @@ export function MobileRowList({
                   {r.pkLabel}
                 </span>
               )}
-              <span className="min-w-0 flex-1 truncate font-medium">{r.primary}</span>
+              <span className="min-w-0 flex-1 truncate font-medium">
+                <CellValue variant="line" display={r.primaryDisplay} />
+              </span>
               <ChevronRight className="text-muted-foreground h-4 w-4 shrink-0" aria-hidden />
             </button>
           </li>
@@ -114,7 +117,7 @@ export function MobileRowList({
                       {row.pkLabel !== null && ` · ${row.pkLabel}`}
                     </Dialog.Description>
                     <Dialog.Title className="truncate text-lg font-semibold">
-                      {row.primary}
+                      <CellValue variant="line" display={row.primaryDisplay} />
                     </Dialog.Title>
                   </div>
                   <Dialog.Close className={cn(buttonVariants({ variant: "outline" }), "min-h-11 px-3")}>
@@ -127,19 +130,12 @@ export function MobileRowList({
                     <div key={cell.column} className="flex min-w-0 justify-between gap-3 py-2.5 text-sm">
                       <dt className="text-muted-foreground shrink-0">{cell.column}</dt>
                       <dd className="min-w-0 text-right break-all whitespace-pre-wrap">
-                        {cell.href ? (
-                          <Link
-                            href={cell.href}
-                            onClick={() => setOpen(false)}
-                            className="text-primary underline underline-offset-2 hover:no-underline"
-                          >
-                            {cell.value}
-                          </Link>
-                        ) : (
-                          <span className={cn(cell.isNull && "text-muted-foreground italic")}>
-                            {cell.value}
-                          </span>
-                        )}
+                        <CellValue
+                          variant="detail"
+                          display={cell.display}
+                          href={cell.href}
+                          onNavigate={() => setOpen(false)}
+                        />
                       </dd>
                     </div>
                   ))}
