@@ -7,6 +7,7 @@ import { RegisterServiceWorker } from "@/components/register-service-worker";
 import { BottomNav } from "@/components/bottom-nav";
 import { SideNav } from "@/components/side-nav";
 import { getDatabasesConfig } from "@/lib/config";
+import { listPinnedTables } from "@/lib/pinned-table";
 import { getSession } from "@/lib/session";
 
 const outfit = Outfit({
@@ -38,6 +39,7 @@ export default async function RootLayout({
   const session = await getSession();
   // サイドバーに出すDB一覧。未ログイン時は取りに行かない。
   const databases = session ? await getDatabasesConfig() : [];
+  const pins = session ? await listPinnedTables(session.user.id) : [];
 
   return (
     <html lang="ja" className={htmlClassName}>
@@ -48,6 +50,7 @@ export default async function RootLayout({
           <div className="flex min-h-full flex-1 flex-col md:flex-row">
             <SideNav
               databases={databases.map(({ name }) => ({ name }))}
+              pins={pins}
               email={session.user.email}
             />
             <div className="flex min-h-full min-w-0 flex-1 flex-col pb-14 md:pb-0">
@@ -57,7 +60,7 @@ export default async function RootLayout({
         ) : (
           <div className="flex min-h-full flex-1 flex-col">{children}</div>
         )}
-        {session && <BottomNav />}
+        {session && <BottomNav pins={pins} />}
       </body>
     </html>
   );

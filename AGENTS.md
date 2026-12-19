@@ -307,6 +307,14 @@ issue-deck の新方式リリースは、`deploy.yml` に `APP_COMMIT_SHA` と `
 - 待受ポート `3109` は平文で `deploy.yml` に持つ（`PORT` はgateへ必須）
 - `TARGET_DIR` はgateが置き場を固定するため使わなくなった。マニフェストからも撤去した
 
+## テーブルのピン留め（#274）
+
+ピン留めは `PinnedTable`（ユーザー × DB × テーブル）に持ち、読み書きは `src/lib/pinned-table.ts` だけが行う。
+テーブルの削除・改名・DBの除外では行を消さず、表示のたびに `information_schema.tables` と突き合わせて
+`missing` にする（リンクにせず「外す」を出す）。`listPinnedTables()` はルートレイアウトから全画面で
+呼ばれるので、**管理対象DBへ届かなくても例外にしない**。ピンの追加・解除をしたら
+`revalidatePath("/", "layout")` でサイドバーと下タブも作り直す。
+
 ## 画面幅（スマホ / PC）
 
 **境目は Tailwind の `md`（768px）だけ。** それ未満はスマホ表示（従来どおりの1カラム＋画面下の

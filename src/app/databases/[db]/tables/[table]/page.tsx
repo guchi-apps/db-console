@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { Pin } from "lucide-react";
 
 import { describeCell, formatRawValue } from "@/lib/cell-display";
 import { resolveColumnPreference, type ColumnPreference } from "@/lib/column-preference";
@@ -15,6 +16,7 @@ import {
   type TableKind,
 } from "@/lib/introspection";
 import { IdentifierNotFoundError } from "@/lib/identifier";
+import { listPinnedTables } from "@/lib/pinned-table";
 import { requireSessionForPage } from "@/lib/session";
 import { getTablePreference } from "@/lib/table-preference";
 import { pickSummaryColumn } from "@/lib/row-summary";
@@ -23,6 +25,7 @@ import { ColumnSettingsDialog } from "@/components/column-settings-dialog";
 import { ConfirmSubmitButton } from "@/components/confirm-submit-button";
 import { MobileRowList, type MobileRow } from "@/components/mobile-row-list";
 import { deleteRowsAction } from "./actions";
+import { pinTableAction, unpinTableAction } from "./pin-actions";
 
 function foreignKeyHref(db: string, foreignKey: ForeignKeyInfo, formatted: string): string {
   return `/databases/${db}/tables/${foreignKey.referencedTable}?filterColumn=${encodeURIComponent(foreignKey.referencedColumn)}&filterValue=${encodeURIComponent(formatted)}`;
@@ -88,6 +91,9 @@ export default async function TableRowsPage({
     }
     throw error;
   }
+  const pinned = (await listPinnedTables(session.user.id)).some(
+    (pin) => pin.databaseName === db && pin.tableName === table,
+  );
   const fkByColumn = new Map(foreignKeys.map((fk) => [fk.columnName, fk]));
   const columnByName = new Map(columnInfos.map((column) => [column.name, column]));
 
@@ -170,6 +176,21 @@ export default async function TableRowsPage({
               </span>
             )}
           </h1>
+          <form action={pinned ? unpinTableAction : pinTableAction} className="mr-auto shrink-0">
+            <input type="hidden" name="__db" value={db} />
+            <input type="hidden" name="__table" value={table} />
+            {/* スマホはアイコンだけにするため、読み上げ用の名前は aria-label で持たせる。 */}
+            <button
+              type="submit"
+              aria-label={pinned ? "ピン留めを解除" : "ピン留めする"}
+              className={`flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-md border text-sm md:px-3 ${
+                pinned ? "bg-primary text-primary-foreground border-primary" : "hover:bg-accent"
+              }`}
+            >
+              <Pin className="h-4 w-4" aria-hidden />
+              <span className="hidden md:inline">{pinned ? "ピン留め中" : "ピン留め"}</span>
+            </button>
+          </form>
           <Link
             href={`/databases/${db}/tables/${table}/structure`}
             className="text-primary shrink-0 text-sm underline underline-offset-2 hover:no-underline"
