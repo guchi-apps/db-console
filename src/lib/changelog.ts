@@ -36,6 +36,13 @@ export type ChangelogEntry = {
  */
 export const APP_CHANGELOG: ChangelogEntry[] = [
   {
+    version: "2.5.1",
+    date: "2026-12-20",
+    changes: [
+      "SQL実行画面で、保存したSQLや実行履歴を呼び出すとき、入力中のSQLが残っていると置き換えてよいか確認が出るようになりました。うっかり書きかけのSQLを消してしまうことを防げます。",
+    ],
+  },
+  {
     version: "2.5.0",
     date: "2026-12-20",
     changes: [
