@@ -36,6 +36,13 @@ export type ChangelogEntry = {
  */
 export const APP_CHANGELOG: ChangelogEntry[] = [
   {
+    version: "2.5.2",
+    date: "2026-12-21",
+    changes: [
+      "SQL実行画面で、保存したSQLや実行履歴を呼び出すとき、改行コードの違いだけで「入力中の内容を置き換えますか」という確認が出てしまう問題を直しました。",
+    ],
+  },
+  {
     version: "2.5.1",
     date: "2026-12-20",
     changes: [
