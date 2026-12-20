@@ -517,13 +517,14 @@ Status = 今どこにいるか、Label = どんな性質・条件があるか、
 | ラベル | 意味 |
 |---|---|
 | `00.check-user` | ユーザーの確認・指示が必要。どの段階でも併用する |
-| `00.qa-answered` | 質問への回答のみ完了（`00.check-user` と常に併用） |
+| `01.check-*` | `00.check-user` が付いた理由（`plan`・`input`・`merge`・`blocked`・`answered`） |
 | `11.local` | ローカル（VSCode等）で対応中。付いている間は無人実行を起動しない |
 | `21.plan-required` | 実装前に計画を提示し承認を得る |
-| `22.merge-confirm-required` | 内容によらず、developへのマージ前に必ず `00.check-user` を付ける |
-| `23.preview-required` | PR作成前に開発サーバーでの画面確認を必須にする |
-| `24.screenshot-required` | PR作成前にスクリーンショット取得を必須にする |
+| `25.artifact-required` | 実装前に見た目のアーティファクトを公開して承認を得る |
 | `71.manual-step` | エージェントが代行できないユーザー自身の手作業 |
+
+`22.merge-confirm-required`・`23.preview-required`・`24.screenshot-required` は廃止された。
+`workflows/v60` の自動レビューはこれらを見ないため、**付いていてもdevelopへの自動マージは止まらない。**
 
 ### 自動マージ不可カテゴリ
 
