@@ -3,6 +3,7 @@
 import { useRef, useState, useTransition } from "react";
 
 import { SAVED_SQL_NAME_MAX, type SavedSqlEntry } from "@/lib/saved-sql-constants";
+import { wouldDiscardDraft } from "@/lib/sql-draft";
 import { deleteSavedSqlAction, saveSqlAction } from "./actions";
 import { SqlForm } from "./sql-form";
 
@@ -38,6 +39,13 @@ export function SqlWorkspace({
   const [expanded, setExpanded] = useState<ReadonlySet<string>>(new Set());
 
   function load(sql: string) {
+    const recoverable = [...savedSqls, ...history].map((entry) => entry.sqlText);
+    if (
+      wouldDiscardDraft(draft, sql, recoverable) &&
+      !window.confirm("入力中のSQLは保存されていません。呼び出したSQLに置き換えますか？")
+    ) {
+      return;
+    }
     setDraft(sql);
     // スマホでキーボードが勝手に開かないよう、フォーカスはせず入力欄まで移動するだけにする。
     textareaRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
