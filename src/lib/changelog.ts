@@ -36,6 +36,13 @@ export type ChangelogEntry = {
  */
 export const APP_CHANGELOG: ChangelogEntry[] = [
   {
+    version: "2.5.3",
+    date: "2026-12-24",
+    changes: [
+      "画面の装飾や補足文の表現を整え、全体の見た目と文言の統一感を高めました。",
+    ],
+  },
+  {
     version: "2.5.2",
     date: "2026-12-21",
     changes: [
