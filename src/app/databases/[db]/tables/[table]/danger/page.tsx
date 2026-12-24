@@ -42,11 +42,7 @@ export default async function TableDangerPage({
       >
         ← {table} の構造
       </Link>
-      <h1 className="text-xl font-semibold text-red-700">{table} の破壊的操作</h1>
-      <p className="text-muted-foreground text-sm">
-        現在 {total} 件のレコードがあります。以下の操作は取り消せません。実行前にGoogleでの再認証（5分以内に確認済みの場合は省略）と、テーブル名の手入力による最終確認が必要です。
-      </p>
-
+      <h1 className="text-xl font-semibold text-red-700">{table} の空データ化と削除</h1>
       {error && (
         <p className="rounded-md border border-red-300 bg-red-50 px-3 py-2 text-sm text-red-700">
           {error}

@@ -18,9 +18,9 @@ export default async function ReauthPage({
   return (
     <main className="flex flex-1 flex-col items-center justify-center gap-6 p-8 text-center">
       <div className="flex flex-col gap-2">
-        <h1 className="text-xl font-semibold">再認証が必要です</h1>
+        <h1 className="text-xl font-semibold">本人確認が必要です</h1>
         <p className="text-muted-foreground text-sm">
-          破壊的な操作を行う前に、Googleアカウントで本人確認を行います。
+          この操作の前に、Googleアカウントで本人確認を行います。
           <br />
           {session.user.email}
         </p>

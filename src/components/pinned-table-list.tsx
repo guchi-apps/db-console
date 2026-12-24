@@ -27,7 +27,10 @@ export function PinnedTableList({
               <TriangleAlert className="h-4 w-4 shrink-0" aria-hidden />
               <div className="min-w-0 flex-1">
                 <p className="truncate font-mono text-sm">{pin.tableName}</p>
-                <p className="truncate text-xs">{pin.databaseName}・見つかりません</p>
+                <p className="flex gap-3 text-xs">
+                  <span className="min-w-0 truncate">{pin.databaseName}</span>
+                  <span className="shrink-0">見つかりません</span>
+                </p>
               </div>
               <form action={unpinTableAction}>
                 <input type="hidden" name="__db" value={pin.databaseName} />

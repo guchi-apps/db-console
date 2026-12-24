@@ -34,9 +34,6 @@ export default async function LoginPage({
           <AppIconGlyph size={40} />
         </div>
         <h1 className="text-2xl font-semibold">{APP_NAME}</h1>
-        <p className="text-muted-foreground text-sm">
-          許可されたGoogleアカウントでログインしてください
-        </p>
       </div>
       {errorMessage && (
         <p className="rounded-md border border-red-300 bg-red-50 px-3 py-2 text-sm text-red-700">

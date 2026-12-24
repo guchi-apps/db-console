@@ -20,7 +20,7 @@ export function DbUserPasswordNotice({
         {password}
       </code>
       <p className="text-xs">
-        この画面を離れると二度と表示できません（保存していません）。控えたうえで、利用する
+        この画面を離れると二度と表示できません。控えたうえで、利用する
         アプリの環境変数へ設定してください。
       </p>
     </div>

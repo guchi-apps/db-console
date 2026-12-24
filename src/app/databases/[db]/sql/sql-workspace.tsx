@@ -21,7 +21,7 @@ const BUTTON = "min-h-11 rounded-md border px-3 py-2 text-sm hover:bg-accent dis
 
 /**
  * SQL実行画面の操作部（#273）。入力欄の中身をここで持ち、保存したSQL・実行履歴から差し込む。
- * **差し込むだけで実行はしない。** 実行は常に入力欄の「実行」ボタンから行う。
+ * **差し込むだけで実行はしない。** 実行は常に入力欄の「SQLを実行」ボタンから行う。
  */
 export function SqlWorkspace({
   db,
@@ -98,7 +98,7 @@ function FullTextToggle({ open, onClick }: { open: boolean; onClick: () => void 
       }}
       className="text-muted-foreground min-h-11 shrink-0 rounded-md px-2 text-xs whitespace-nowrap underline md:min-h-8"
     >
-      {open ? "閉じる" : "全文"}
+      {open ? "閉じる" : "全文を表示"}
     </button>
   );
 }
@@ -171,7 +171,7 @@ function SavedSqlSection({
           className="min-h-11 min-w-0 flex-1 rounded-md border px-3 py-2 text-sm"
         />
         <button type="submit" disabled={isPending || !draft.trim()} className={BUTTON}>
-          保存
+          SQLを保存
         </button>
       </form>
       {message && (
@@ -253,9 +253,6 @@ function HistorySection({
   return (
     <section className="flex flex-col gap-2">
       <h2 className="font-medium">実行履歴（直近20件）</h2>
-      <p className="text-muted-foreground text-xs">
-        タップするとSQLが入力欄に入ります（実行はしません）。
-      </p>
       {history.length === 0 ? (
         <p className="text-muted-foreground rounded-lg border px-3 py-6 text-center text-sm">
           実行履歴がありません
@@ -271,12 +268,16 @@ function HistorySection({
                     onClick={() => onLoad(h.sqlText)}
                     className="flex min-h-11 min-w-0 flex-1 flex-col gap-1 text-left"
                   >
-                    <span className="text-muted-foreground text-xs">
-                      {h.executedAt} ・ {h.queryType} ・ <Status succeeded={h.succeeded} /> ・{" "}
-                      {h.durationMs}ms
+                    <span className="text-muted-foreground flex w-full justify-between gap-3 text-xs">
+                      <span>{h.executedAt}</span>
+                      <Status succeeded={h.succeeded} />
                     </span>
                     <span className="line-clamp-2 w-full font-mono text-xs break-all">
                       {h.sqlText}
+                    </span>
+                    <span className="text-muted-foreground flex gap-3 text-xs">
+                      <span>{h.queryType}</span>
+                      <span>{h.durationMs}ms</span>
                     </span>
                   </button>
                   <FullTextToggle open={expanded.has(h.id)} onClick={() => onToggle(h.id)} />

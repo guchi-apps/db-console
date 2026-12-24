@@ -125,7 +125,7 @@ async function grantToRole(
  */
 export async function grantDatabaseToRoles(name: string): Promise<string[]> {
   assertSafeDatabaseName(name);
-  assertManagedName("DB名", name);
+  assertManagedName("データベース名", name);
 
   const pool = getAdminPool();
   const grantedAccounts = await grantToRole(
@@ -190,9 +190,9 @@ export interface CreateDatabaseResult {
  */
 export async function createDatabase(name: string): Promise<CreateDatabaseResult> {
   assertSafeDatabaseName(name);
-  assertManagedName("DB名", name);
+  assertManagedName("データベース名", name);
   if (FORBIDDEN_DATABASE_NAMES.has(name)) {
-    throw new Error(`システムDBは作成できません: ${name}`);
+    throw new Error(`システムデータベースは作成できません: ${name}`);
   }
 
   const pool = getAdminPool();

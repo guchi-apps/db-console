@@ -50,9 +50,9 @@ export interface DatabaseEntry {
 export const databaseNameSchema = z
   .string()
   .min(1)
-  .regex(/^[A-Za-z0-9_]+$/, "DB名は英数字とアンダースコアのみ使用できます")
+  .regex(/^[A-Za-z0-9_]+$/, "データベース名は英数字とアンダースコアのみ使用できます")
   .refine((name) => !FORBIDDEN_DATABASE_NAMES.has(name), {
-    message: "システムDBは管理対象に指定できません",
+    message: "システムデータベースは管理対象に指定できません",
   })
   // このアプリ自身のメタデータDB（セッション・監査ログ）。画面の選択肢や自動登録では除いているが、
   // 細工したPOSTでも登録できないよう、サーバー側の検証（登録・作成の両経路が通る）でも拒否する（#140）。
@@ -105,7 +105,7 @@ export async function isDatabaseAllowed(name: string): Promise<boolean> {
 
 export class DuplicateDatabaseError extends Error {
   constructor(name: string) {
-    super(`既に登録されているDB名です: ${name}`);
+    super(`既に登録されているデータベース名です: ${name}`);
     this.name = "DuplicateDatabaseError";
   }
 }
@@ -131,7 +131,7 @@ export async function createDatabaseEntry(input: DatabaseEntryInput): Promise<Da
 /**
  * 管理対象から外す。`app_` で始まるDBは行を消しても自動登録（managed-db-sync.ts）で
  * 戻ってきてしまうため、行は残して「除外中」にする（#97）。
- * 除外したDBは設定画面の「既存DBを登録」から登録し直せる。
+ * 除外したDBは設定画面の「既存のデータベースを登録」から登録し直せる。
  */
 export async function deleteDatabaseEntry(name: string): Promise<void> {
   if (isManagedName(name)) {

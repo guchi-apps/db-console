@@ -101,8 +101,7 @@ export default async function NewTablePage({
           </table>
         </div>
         <p className="text-muted-foreground text-xs">
-          カラム名が空欄の行は無視されます。パラメータ1・2の意味は選んだ型により異なります（例:
-          VARCHARなら最大文字数、DECIMALなら全体桁数・小数点以下桁数、ENUMならカンマ区切りの値）。
+          カラム名が空欄の行は作成されません。
         </p>
 
         <div className="flex justify-end">

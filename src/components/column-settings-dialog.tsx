@@ -14,7 +14,7 @@ export interface ColumnSettingItem extends ColumnSetting {
   isPrimaryKey: boolean;
 }
 
-/** テーブル画面の「列」ボタンと、表示する列・並び順・主な列を選ぶダイアログ（#271）。 */
+/** テーブル画面の「カラム」ボタンと、表示する列・並び順・主な列を選ぶダイアログ（#271）。 */
 export function ColumnSettingsDialog({
   db,
   table,
@@ -75,10 +75,10 @@ export function ColumnSettingsDialog({
   return (
     <Dialog.Root open={open} onOpenChange={handleOpenChange}>
       <Dialog.Trigger className="flex min-h-11 items-center gap-1.5 rounded-md border px-4 py-2 text-sm whitespace-nowrap hover:bg-accent">
-        列
+        カラム
         {hiddenCount > 0 && (
-          <span className="bg-primary text-primary-foreground rounded-full px-2 text-xs">
-            {hiddenCount}列非表示
+          <span className="bg-primary text-primary-foreground rounded-full px-2 text-xs md:hidden">
+            {hiddenCount}件非表示
           </span>
         )}
       </Dialog.Trigger>
@@ -86,9 +86,11 @@ export function ColumnSettingsDialog({
         <Dialog.Backdrop className="fixed inset-0 z-50 bg-black/50" />
         <Dialog.Popup className="bg-background fixed inset-x-0 bottom-0 z-50 flex max-h-[85dvh] flex-col rounded-t-2xl border-t shadow-lg md:inset-x-auto md:top-1/2 md:bottom-auto md:left-1/2 md:w-[min(28rem,calc(100vw-2rem))] md:-translate-x-1/2 md:-translate-y-1/2 md:rounded-xl md:border">
           <div className="border-b px-4 py-3">
-            <Dialog.Title className="text-lg font-semibold">表示する列</Dialog.Title>
-            <Dialog.Description className="text-muted-foreground truncate text-xs">
-              {table} · この設定はあなただけに保存されます
+            <Dialog.Title className="text-lg font-semibold break-all">
+              {table} の表示するカラム
+            </Dialog.Title>
+            <Dialog.Description className="text-muted-foreground text-xs">
+              設定は自分だけに保存されます
             </Dialog.Description>
           </div>
 
@@ -110,9 +112,9 @@ export function ColumnSettingsDialog({
                   />
                   <span className={cn("min-w-0", !item.visible && "text-muted-foreground")}>
                     <span className="block truncate font-mono text-sm">{item.name}</span>
-                    <span className="text-muted-foreground block text-xs">
-                      {item.type}
-                      {item.isPrimaryKey && " · 主キー"}
+                    <span className="text-muted-foreground flex gap-3 text-xs">
+                      <span className="min-w-0 truncate">{item.type}</span>
+                      {item.isPrimaryKey && <span className="shrink-0">主キー</span>}
                     </span>
                   </span>
                 </label>
@@ -139,7 +141,7 @@ export function ColumnSettingsDialog({
           </ul>
 
           <label className="block border-t px-4 py-3 text-sm">
-            スマホの一覧に出す主な列
+            スマホの一覧に出す主なカラム
             <select
               value={summary}
               onChange={(event) => setSummary(event.target.value)}
@@ -181,7 +183,7 @@ export function ColumnSettingsDialog({
                 onClick={() => submit(false)}
                 className={cn(buttonVariants(), "min-h-11 px-4")}
               >
-                保存
+                表示を保存
               </button>
             </div>
           </div>

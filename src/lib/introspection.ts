@@ -360,7 +360,7 @@ export async function getTableRows(
     } catch (error) {
       if (!(error instanceof InvalidIdentifierError)) throw error;
       throw new RowSortError(
-        `列名に英数字と _ 以外を含むため、並び替えに使えません: ${options.sortColumn}`,
+        `カラム名に英数字と _ 以外を含むため、並び替えに使えません: ${options.sortColumn}`,
       );
     }
     const direction = options.sortDirection === "desc" ? "DESC" : "ASC";

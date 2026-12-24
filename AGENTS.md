@@ -188,7 +188,7 @@ REVOKE は管理ロール（本番VPSには無い）が要るうえ、`app_` 以
 SQL実行は実行履歴（`SqlHistory`）と監査ログ（`AuditLog` の `SQL_EXECUTE`）の両方へ記録する。
 
 **保存したSQL（`SavedSql`、#273）と実行履歴の呼び出しは、入力欄へ差し込むだけで実行しない。**
-実行は常に入力欄の「実行」ボタンから行い、構造変更の確認と再認証を通す（入力欄の中身は
+実行は常に入力欄の「SQLを実行」ボタンから行い、構造変更の確認と再認証を通す（入力欄の中身は
 `SqlWorkspace` が持ち、送信ボタンの切り替えもその値で判定する）。保存先はユーザー × DB で、
 読み書きは `src/lib/saved-sql.ts` が必ず `userId` で絞る。`name` 列は `utf8mb4_bin`
 （大文字小文字・濁点だけが違う名前を上書きしないため）。
@@ -248,19 +248,19 @@ MySQL/MariaDBはGRANT文のDB名を「パターン」として扱い、付与す
 `listRegistrableDatabaseNames()`（`src/lib/target-db.ts`）には「まだGRANTしていない `app_` のDB」が
 出てこない。`` `app\_%` `` への GRANT OPTION を持つ `db_console_admin` で引く必要があり、
 そのため自動登録は**管理ロールが設定されている環境でだけ動く**（未設定の本番VPSでは従来どおり
-「既存DBを登録」からの手動登録になる）。LIKE の `_` はワイルドカードなのでエスケープする。
+「既存のデータベースを登録」からの手動登録になる）。LIKE の `_` はワイルドカードなのでエスケープする。
 
 **`app_` のDBは「削除」しても行を消さない。** 消すと次の描画で自動登録が戻してしまうため、
 `deleteDatabaseEntry()`（`src/lib/config.ts`）は `ManagedDatabase.excludedAt` に日時を入れて
 「除外中」にする。除外中の行は `getDatabasesConfig()`・`getDatabaseEntry()` から外れる
 （＝許可リストに載らない）が、`listAllManagedDatabaseNames()` には出るので自動登録の対象からも外れる。
-戻すときは「既存DBを登録」から選び直すと `createDatabaseEntry()` が除外を解除する。
+戻すときは「既存のデータベースを登録」から選び直すと `createDatabaseEntry()` が除外を解除する。
 **除外しても `db_console_data` へ付与済みのGRANTは残る**（REVOKEの経路はこのアプリに無い）。
 アプリの画面からは触れなくなる——SQL実行画面で別DBの名前を指定して届かせる経路も #134 で塞いだ。
 権限まで剥がしたいときはMariaDB側の手作業になる。
 
 **メタデータDB（`DB_NAME`）は、画面の選択肢・自動登録に加えて `databaseNameSchema`
-（`src/lib/config.ts`）でも拒否する**（#140）。「既存DBを登録」「DBを作成」の両アクションと
+（`src/lib/config.ts`）でも拒否する**（#140）。「既存のデータベースを登録」「データベースを作成」の両アクションと
 `createDatabaseEntry` がこのスキーマを通る。画面の選択肢から除くだけでは、細工したPOSTで
 サーバーアクションへ直接届く。登録できると、管理ロールの `` `app\_%` `` がこのアプリ自身の
 セッション・監査ログのDBにも掛かり、DBユーザー画面から任意の `app_` ユーザーへ権限を付与できてしまう。

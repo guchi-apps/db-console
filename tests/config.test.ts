@@ -46,7 +46,7 @@ describe("databaseNameSchema", () => {
   });
 
   it.each(["app-car", "app car", "app.car", "app`car", ""])(
-    "不正な文字を含むDB名 %s を拒否する",
+    "不正な文字を含むデータベース名 %s を拒否する",
     (name) => {
       expect(() => databaseNameSchema.parse(name)).toThrow();
     },
@@ -82,14 +82,14 @@ describe("databaseEntryInputSchema", () => {
 describe("isManagedName / assertManagedName", () => {
   it.each(["app_car", "app_asset_manager"])("%s は管理対象の名前", (name) => {
     expect(isManagedName(name)).toBe(true);
-    expect(() => assertManagedName("DB名", name)).not.toThrow();
+    expect(() => assertManagedName("データベース名", name)).not.toThrow();
   });
 
   it.each(["wordpress", "app", "app_", "mysql", "APP_car"])(
     "%s は管理対象の名前ではない",
     (name) => {
       expect(isManagedName(name)).toBe(false);
-      expect(() => assertManagedName("DB名", name)).toThrow();
+      expect(() => assertManagedName("データベース名", name)).toThrow();
     },
   );
 });
