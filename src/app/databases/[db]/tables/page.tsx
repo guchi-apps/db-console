@@ -45,7 +45,7 @@ export default async function TablesPage({
               href={`/databases/${db}/tables/new`}
               className="rounded-md border px-3 py-1 text-sm hover:bg-accent"
             >
-              + テーブル作成
+              テーブルを作成
             </Link>
           </div>
         </div>
@@ -66,16 +66,16 @@ export default async function TablesPage({
                   </span>
                 )}
               </span>
-              <span className="text-muted-foreground shrink-0 text-xs">
-                {table.kind === "view"
-                  ? "閲覧のみ"
-                  : `${table.approximateRowCount ?? "-"} 件（概算）`}
-              </span>
+              {table.kind !== "view" && table.approximateRowCount !== null && (
+                <span className="text-muted-foreground shrink-0 text-xs">
+                  約 {table.approximateRowCount} 件
+                </span>
+              )}
             </Link>
           </li>
         ))}
         {tables.length === 0 && (
-          <li className="text-muted-foreground text-sm">テーブル・ビューがありません</li>
+          <li className="text-muted-foreground text-sm">テーブルやビューがありません</li>
         )}
       </ul>
     </main>

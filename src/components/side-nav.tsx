@@ -86,7 +86,7 @@ export function SideNav({
 
         {pins.length > 0 && (
           <>
-            <p className="text-muted-foreground px-2 pt-3 pb-1 text-xs font-semibold tracking-wider">
+            <p className="text-muted-foreground px-2 pt-3 pb-1 text-xs font-semibold">
               ピン留め
             </p>
             {pins.map((pin) => (
@@ -99,7 +99,7 @@ export function SideNav({
           </>
         )}
 
-        <p className="text-muted-foreground px-2 pt-3 pb-1 text-xs font-semibold tracking-wider uppercase">
+        <p className="text-muted-foreground px-2 pt-3 pb-1 text-xs font-semibold">
           データベース
         </p>
 
@@ -121,7 +121,7 @@ export function SideNav({
                 {entry.name}
               </NavLink>
               {isActive && (
-                <div className="border-border ml-4 flex flex-col border-l pl-2.5">
+                <div className="ml-4 flex flex-col pl-2.5">
                   <Link
                     href={`/databases/${entry.name}/relations`}
                     className={`flex items-center gap-1.5 rounded-md px-2 py-1 text-xs ${

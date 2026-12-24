@@ -33,7 +33,7 @@ function placeholderFor(dataType: string): string {
 /**
  * レコード一覧のツールバーと絞り込み条件欄（#272）。
  *
- * 条件欄は素の GET フォームで、「適用」すると条件が `fc` / `fo` / `fv` としてURLへ入る。
+ * 条件欄は素の GET フォームで、「絞り込む」を押すと条件が `fc` / `fo` / `fv` としてURLへ入る。
  * 適用中の条件は、欄を閉じている間は札で出す。
  */
 export function RowFilterToolbar({
@@ -124,7 +124,7 @@ export function RowFilterToolbar({
                 </span>
                 <select
                   name="fc"
-                  aria-label={`条件${i + 1}の列`}
+                  aria-label={`条件${i + 1}のカラム`}
                   value={draft.column}
                   onChange={(e) => update(draft.id, { column: e.target.value })}
                   className={cn(FIELD, "col-span-2 md:w-48")}
@@ -207,7 +207,7 @@ export function RowFilterToolbar({
                   "bg-primary text-primary-foreground hover:bg-primary/90 flex-1 md:flex-none",
                 )}
               >
-                適用
+                絞り込む
               </button>
             </div>
           </div>

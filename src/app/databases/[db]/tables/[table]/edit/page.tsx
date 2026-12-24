@@ -72,7 +72,7 @@ export default async function EditRowPage({
             type="submit"
             className="min-h-11 rounded-md border px-4 py-2 text-sm hover:bg-accent"
           >
-            保存
+            変更を保存
           </button>
         </div>
       </form>

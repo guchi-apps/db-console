@@ -51,7 +51,7 @@ export async function saveSql({
     return { status: "error", message: "SQLが長すぎて保存できません（64KBまで）" };
   }
   if (!(await getDatabaseEntry(databaseName))) {
-    return { status: "error", message: "このDBは管理対象ではありません" };
+    return { status: "error", message: "このデータベースは管理対象ではありません" };
   }
 
   const data = { userId, databaseName, name: trimmedName, sqlText };

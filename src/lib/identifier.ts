@@ -33,7 +33,7 @@ function assertSafeIdentifierName(kind: string, name: string): void {
 }
 
 export function assertSafeDatabaseName(name: string): void {
-  assertSafeIdentifierName("DB名", name);
+  assertSafeIdentifierName("データベース名", name);
 }
 
 export function assertSafeTableName(name: string): void {

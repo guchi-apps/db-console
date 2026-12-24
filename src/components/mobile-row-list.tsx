@@ -112,9 +112,9 @@ export function MobileRowList({
                 <div className="bg-muted-foreground/30 mx-auto mt-2 h-1.5 w-10 rounded-full" aria-hidden />
                 <div className="flex items-center gap-2 border-b px-4 pt-2 pb-3">
                   <div className="min-w-0 flex-1">
-                    <Dialog.Description className="text-muted-foreground truncate font-mono text-xs">
-                      {table}
-                      {row.pkLabel !== null && ` · ${row.pkLabel}`}
+                    <Dialog.Description className="text-muted-foreground flex gap-3 font-mono text-xs">
+                      <span className="min-w-0 truncate">{table}</span>
+                      {row.pkLabel !== null && <span className="min-w-0 truncate">{row.pkLabel}</span>}
                     </Dialog.Description>
                     <Dialog.Title className="truncate text-lg font-semibold">
                       <CellValue variant="line" display={row.primaryDisplay} />

@@ -109,7 +109,7 @@ export default async function TableStructurePage({
         <section className="flex min-w-0 flex-col gap-2">
           <h2 className="font-medium">ビュー定義</h2>
           <p className="text-muted-foreground text-sm">
-            これはビューです。閲覧のみ可能で、カラム・インデックスの変更や削除はできません。
+            ビューは閲覧のみです。
           </p>
           {viewDefinition ? (
             <pre className="overflow-x-auto rounded-lg border bg-muted/50 p-3 text-xs">
@@ -117,7 +117,7 @@ export default async function TableStructurePage({
             </pre>
           ) : (
             <p className="text-muted-foreground rounded-md border px-3 py-2 text-sm">
-              接続ロールに SHOW VIEW 権限がないため、定義を表示できません。
+              定義を表示する権限（SHOW VIEW）がありません。
             </p>
           )}
         </section>
@@ -229,7 +229,7 @@ export default async function TableStructurePage({
                     ]}
                     className="min-h-11 rounded-md border px-3 text-sm hover:bg-accent"
                   >
-                    保存
+                    カラムを変更
                   </SchemaChangeConfirmButton>
                 </form>
               </details>
@@ -288,7 +288,7 @@ export default async function TableStructurePage({
               ]}
               className="min-h-11 rounded-md border px-3 text-sm hover:bg-accent"
             >
-              カラム追加
+              カラムを追加
             </SchemaChangeConfirmButton>
           </form>
         )}
@@ -408,7 +408,7 @@ export default async function TableStructurePage({
                 ]}
                 className="min-h-11 rounded-md border px-3 text-sm hover:bg-accent"
               >
-                インデックス追加
+                インデックスを追加
               </SchemaChangeConfirmButton>
             </form>
           )}
@@ -454,7 +454,7 @@ export default async function TableStructurePage({
               href={`/databases/${db}/tables/${table}/danger`}
               className="text-sm text-red-600 hover:underline"
             >
-              空データ化・削除はこちら →
+              空データ化と削除 →
             </Link>
           </div>
         </section>

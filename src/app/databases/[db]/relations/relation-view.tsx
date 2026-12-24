@@ -56,7 +56,6 @@ export function RelationView({ db, relations }: { db: string; relations: Databas
       <div className="flex flex-col gap-4">
         <p className="text-muted-foreground rounded-lg border p-4 text-sm">
           このデータベースには外部キー制約が無いため、テーブル間の関係を表示できません。
-          （カラム名などから関係を推測することはしていません。）
         </p>
         <IsolatedTables db={db} tables={layout.isolated} />
       </div>
@@ -89,15 +88,11 @@ export function RelationView({ db, relations }: { db: string; relations: Databas
 
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-3">
-      <div className="flex flex-wrap items-center justify-between gap-2">
+      <div className="flex">
         <div className="bg-muted inline-flex rounded-lg border p-0.5">
           {tabButton("diagram", "図")}
           {tabButton("list", "一覧")}
         </div>
-        <span className="text-muted-foreground text-xs md:text-sm">
-          テーブル {relations.tables.length} ・ 外部キー {relations.edges.length}
-          <span className="hidden md:inline"> ・ テーブルを押すと関係を強調</span>
-        </span>
       </div>
 
       <div className={`${diagramClass} min-h-0 flex-1 flex-col gap-4 md:flex-row`}>
@@ -343,7 +338,9 @@ function TableBox({ node, state }: { node: LayoutNode; state: "normal" | "select
         <title>{table.name}</title>
       </text>
       <text x={x + width - 10} y={y + 19} fontSize={10} textAnchor="end" className="fill-muted-foreground">
-        {table.kind === "view" ? "ビュー" : `${formatCount(table.approximateRowCount)}件`}
+        {table.kind === "view"
+          ? "ビュー"
+          : table.approximateRowCount !== null && `約${formatCount(table.approximateRowCount)}件`}
       </text>
       {table.keyColumns.map((column, index) => {
         const rowY = y + HEADER_HEIGHT + ROW_HEIGHT * index;
@@ -413,7 +410,7 @@ function DetailPanel({
     <aside className="flex w-full shrink-0 flex-col gap-4 rounded-lg border p-4 text-sm md:max-h-[calc(100dvh-13rem)] md:w-64 md:overflow-y-auto xl:w-72">
       {selected === null ? (
         <p className="text-muted-foreground">
-          図のテーブルを押すと、参照先・参照元がここに出ます。ドラッグで図を動かせます。
+          テーブルを押すと参照先と参照元を表示します。
         </p>
       ) : (
         <>
@@ -427,7 +424,7 @@ function DetailPanel({
           </div>
           <EdgeGroup
             db={db}
-            label="参照先（このテーブルが指す）"
+            label="参照先"
             edges={outgoing}
             target={(edge) => edge.toTable}
             describe={(edge) =>
@@ -436,7 +433,7 @@ function DetailPanel({
           />
           <EdgeGroup
             db={db}
-            label="参照元（このテーブルを指す）"
+            label="参照元"
             edges={incoming}
             target={(edge) => edge.fromTable}
             describe={(edge) =>
@@ -500,7 +497,7 @@ function IsolatedTables({
   return (
     <div className="flex flex-col gap-2">
       <p className={compact ? "text-muted-foreground text-xs" : "text-muted-foreground text-sm"}>
-        関連なし（外部キーで繋がっていないテーブル・ビュー）
+        関連なし
       </p>
       <div className="flex flex-wrap gap-1.5">
         {tables.map((table) => (
@@ -547,9 +544,9 @@ function RelationList({
                   <span className="truncate">{table.name}</span>
                   {table.kind === "view" && <ViewBadge />}
                 </Link>
-                {table.kind !== "view" && (
+                {table.kind !== "view" && table.approximateRowCount !== null && (
                   <span className="text-muted-foreground shrink-0 text-xs">
-                    {formatCount(table.approximateRowCount)} 件（概算）
+                    約 {formatCount(table.approximateRowCount)} 件
                   </span>
                 )}
               </div>
