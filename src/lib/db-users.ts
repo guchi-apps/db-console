@@ -31,7 +31,8 @@ export const USER_HOSTS = ["localhost", "127.0.0.1", "%"] as const;
 export type UserHost = (typeof USER_HOSTS)[number];
 
 export const USER_HOST_LABELS: Record<UserHost, string> = {
-  localhost: "localhost（同一サーバー内、ソケット接続）",
+  // サーバーの名前解決が有効だと、127.0.0.1 へのTCP接続も localhost に一致する（#305）。
+  localhost: "localhost（同一サーバー内、ソケット接続または名前解決）",
   "127.0.0.1": "127.0.0.1（同一サーバー内、TCP接続）",
   "%": "%（どこからでも）",
 };
