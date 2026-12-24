@@ -47,15 +47,10 @@ export function SqlForm({
           onChange={(event) => onDraftChange(event.target.value)}
           required
           rows={6}
-          placeholder="SELECT * FROM ... / SHOW CREATE TABLE ... / EXPLAIN SELECT ... のようなSQLを1文だけ入力してください"
+          placeholder="SQLを1文入力"
           className="w-full rounded-md border px-3 py-2 font-mono text-sm"
         />
         <div className="flex items-center justify-end gap-3">
-          {isSchemaChange && (
-            <p className="text-muted-foreground text-xs">
-              テーブル構造を変更するSQLです。実行前に確認と本人確認が必要です。
-            </p>
-          )}
           {isSchemaChange ? (
             <SchemaChangeConfirmButton
               title="SQL実行の確認"
@@ -68,7 +63,7 @@ export function SqlForm({
               ]}
               className="min-h-11 rounded-md border px-4 py-2 text-sm hover:bg-accent disabled:opacity-50"
             >
-              実行
+              SQLを実行
             </SchemaChangeConfirmButton>
           ) : (
             <button
@@ -76,7 +71,7 @@ export function SqlForm({
               disabled={isPending}
               className="min-h-11 rounded-md border px-4 py-2 text-sm hover:bg-accent disabled:opacity-50"
             >
-              {isPending ? "実行中..." : "実行"}
+              {isPending ? "実行中..." : "SQLを実行"}
             </button>
           )}
         </div>
@@ -90,12 +85,22 @@ export function SqlForm({
 
       {state.result && (
         <div className="flex flex-col gap-2">
-          <p className="text-muted-foreground text-sm">
-            種別: {state.result.queryType} / 実行時間: {state.result.durationMs}ms
+          <dl className="text-muted-foreground flex flex-wrap gap-x-5 text-sm">
+            <div className="flex gap-1.5">
+              <dt>種別</dt>
+              <dd className="text-foreground">{state.result.queryType}</dd>
+            </div>
+            <div className="flex gap-1.5">
+              <dt>実行時間</dt>
+              <dd className="text-foreground">{state.result.durationMs}ms</dd>
+            </div>
             {state.result.affectedRows !== null && (
-              <> / 影響行数: {state.result.affectedRows}件</>
+              <div className="flex gap-1.5">
+                <dt>影響行数</dt>
+                <dd className="text-foreground">{state.result.affectedRows}件</dd>
+              </div>
             )}
-          </p>
+          </dl>
           {state.result.truncated && (
             <p className="rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-800 dark:border-amber-900 dark:bg-amber-950/40 dark:text-amber-300">
               結果が多いため、先頭 {state.result.rows.length} 件で打ち切りました。

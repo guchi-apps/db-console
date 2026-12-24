@@ -34,13 +34,13 @@ export async function createDatabaseAction(formData: FormData): Promise<void> {
   try {
     const parsedName = databaseNameSchema.safeParse(name);
     if (!parsedName.success) {
-      throw new Error(parsedName.error.issues[0]?.message ?? "DB名が不正です");
+      throw new Error(parsedName.error.issues[0]?.message ?? "データベース名が不正です");
     }
-    assertManagedName("DB名", name);
+    assertManagedName("データベース名", name);
     ({ grantedAccounts } = await createDatabase(name));
     created = await createDatabaseEntry({ name });
   } catch (error) {
-    const message = error instanceof Error ? error.message : "DBの作成に失敗しました";
+    const message = error instanceof Error ? error.message : "データベースの作成に失敗しました";
     await writeAuditLogSafely({
       userId,
       action: "DATABASE_CREATE",

@@ -47,18 +47,17 @@ export default async function SettingsPage({
             </button>
           </form>
         </div>
-        <h1 className="text-xl font-semibold md:text-2xl">設定: 管理対象データベース</h1>
-        <p className="text-muted-foreground text-sm">{session.user.email} でログイン中</p>
-        <p className="text-muted-foreground text-sm">
-          「{MANAGED_NAME_PREFIX}」で始まるDBは、この画面を開いた時点で権限付与まで含めて自動的に
-          管理対象へ登録されます（新規作成もこの画面から行えます）。それ以外の既存DBは、MariaDB側で
-          db_console_data / db_console_schema へGRANT済みのものだけを「既存DBを登録」から追加できます。
-          削除したDBは自動登録の対象から外れ、戻したいときは「既存DBを登録」から登録し直せます。
-        </p>
-        <p className="text-muted-foreground text-sm">
-          管理対象のDBは、レコードの編集も構造の変更も行えます。テーブル・カラム・インデックスを
-          変更するときだけ、実行前に内容の確認とGoogleアカウントでの本人確認を求めます。
-        </p>
+        <h1 className="text-xl font-semibold md:text-2xl">設定</h1>
+        {/* md以上はサイドバーにメールアドレスを出している。 */}
+        <p className="text-muted-foreground text-sm md:hidden">{session.user.email} でログイン中</p>
+        <details className="text-sm">
+          <summary className="cursor-pointer py-2.5">データベースの登録について</summary>
+          <p className="text-muted-foreground">
+            管理用の接続を設定したサーバーでは、「{MANAGED_NAME_PREFIX}
+            」で始まるデータベースが自動で登録されます。それ以外は、MariaDB側で接続ユーザー（db_console_data
+            と db_console_schema）に権限を付けると「既存のデータベースを登録」で選べます。
+          </p>
+        </details>
       </div>
 
       {error && (
@@ -97,7 +96,7 @@ export default async function SettingsPage({
 
         <div className="flex flex-col gap-6">
           <section className="flex flex-col gap-2 rounded-lg border p-4">
-            <h2 className="font-medium">DBを新規作成</h2>
+            <h2 className="font-medium">データベースを作成</h2>
             {adminConfigured ? (
               <form action={createDatabaseAction} className="flex flex-col gap-2">
                 <input
@@ -105,36 +104,31 @@ export default async function SettingsPage({
                   defaultValue={MANAGED_NAME_PREFIX}
                   required
                   placeholder={`${MANAGED_NAME_PREFIX}myapp`}
-                  aria-label="DB名"
+                  aria-label="データベース名"
                   className="rounded-md border px-3 py-2 font-mono text-sm"
                 />
-                <p className="text-muted-foreground text-xs">
-                  utf8mb4 / utf8mb4_unicode_ci で作成し、db_console_data と db_console_schema の
-                  両方へ権限を付与します。
-                </p>
                 <div className="flex justify-end">
                   <button
                     type="submit"
                     className="hover:bg-accent min-h-11 rounded-md border px-3 text-sm"
                   >
-                    作成
+                    データベースを作成
                   </button>
                 </div>
               </form>
             ) : (
               <p className="text-muted-foreground text-sm">
-                管理ロール（DB_CONSOLE_ADMIN_USER / DB_CONSOLE_ADMIN_PASSWORD）が未設定のため、
-                この画面からDBを作成できません。
+                管理用の接続（DB_CONSOLE_ADMIN_USER と
+                DB_CONSOLE_ADMIN_PASSWORD）が未設定のため、作成できません。
               </p>
             )}
           </section>
 
           <section className="flex flex-col gap-2 rounded-lg border p-4">
-            <h2 className="font-medium">既存DBを登録</h2>
+            <h2 className="font-medium">既存のデータベースを登録</h2>
             {registrableNames.length === 0 ? (
               <p className="text-muted-foreground text-sm">
-                db_console_data / db_console_schema ロールがGRANTされている、未登録のDBが見つかりません。
-                先にMariaDB側でGRANTを行ってください。
+                登録できるデータベースはありません
               </p>
             ) : (
               <form action={createManagedDatabaseAction} className="flex flex-col gap-2">
@@ -143,10 +137,10 @@ export default async function SettingsPage({
                   required
                   defaultValue=""
                   className="rounded-md border px-3 py-2 text-sm"
-                  aria-label="DB名"
+                  aria-label="データベース名"
                 >
                   <option value="" disabled>
-                    DBを選択
+                    データベースを選択
                   </option>
                   {registrableNames.map((name) => (
                     <option key={name} value={name}>
@@ -159,7 +153,7 @@ export default async function SettingsPage({
                     type="submit"
                     className="min-h-11 rounded-md border px-3 text-sm hover:bg-accent"
                   >
-                    追加
+                    データベースを登録
                   </button>
                 </div>
               </form>

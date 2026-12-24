@@ -1,7 +1,6 @@
 "use client";
 
 import { Dialog } from "@base-ui/react/dialog";
-import { Lightbulb } from "lucide-react";
 
 import { APP_CHANGELOG } from "@/lib/changelog";
 import { buttonVariants } from "@/components/ui/button";
@@ -36,10 +35,6 @@ export function ChangelogDialog({ currentVersion }: { currentVersion: string }) 
         <Dialog.Backdrop className="fixed inset-0 z-50 bg-black/50 transition-opacity duration-150 data-ending-style:opacity-0 data-starting-style:opacity-0" />
         <Dialog.Popup className="bg-background fixed top-1/2 left-1/2 z-50 flex max-h-[calc(100%-4rem)] w-[calc(100%-2rem)] max-w-md -translate-x-1/2 -translate-y-1/2 flex-col rounded-lg border p-6 shadow-lg transition-[scale,opacity] duration-150 data-ending-style:scale-95 data-ending-style:opacity-0 data-starting-style:scale-95 data-starting-style:opacity-0">
           <Dialog.Title className="text-lg font-semibold">更新履歴</Dialog.Title>
-          <Dialog.Description className="text-muted-foreground mt-1 text-sm">
-            これまでの変更内容を新しい順に表示します。
-          </Dialog.Description>
-
           <div className="-mr-2 mt-4 flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto pr-2">
             {APP_CHANGELOG.map((entry, index) => (
               <section
@@ -69,10 +64,7 @@ export function ChangelogDialog({ currentVersion }: { currentVersion: string }) 
 
                 {entry.usage && entry.usage.length > 0 && (
                   <div className="bg-muted/50 flex flex-col gap-1 rounded-md border p-3">
-                    <p className="text-muted-foreground flex items-center gap-1.5 text-xs font-semibold">
-                      <Lightbulb className="size-3.5" />
-                      使い方
-                    </p>
+                    <p className="text-muted-foreground text-xs font-semibold">使い方</p>
                     <ol className="flex list-decimal flex-col gap-0.5 pl-5 text-xs">
                       {entry.usage.map((line) => (
                         <li key={line}>{line.replace(/^\d+[.)]\s*/, "")}</li>

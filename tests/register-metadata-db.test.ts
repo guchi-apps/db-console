@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-// 「既存DBを登録」の画面はメタデータDB（DB_NAME）を選択肢から除いているが、細工したPOSTでは
+// 「既存のデータベースを登録」の画面はメタデータDB（DB_NAME）を選択肢から除いているが、細工したPOSTでは
 // サーバーアクションへ直接届く。登録の経路（createDatabaseEntry）そのものが拒否することを確かめる（#140）。
 
 const mocks = vi.hoisted(() => ({
@@ -65,7 +65,7 @@ describe("メタデータDB（DB_NAME）の登録拒否", () => {
     expect(mocks.update).not.toHaveBeenCalled();
   });
 
-  it("「既存DBを登録」のアクションは、細工したPOSTでも登録せず、失敗を記録してエラー付きで戻す", async () => {
+  it("「既存のデータベースを登録」のアクションは、細工したPOSTでも登録せず、失敗を記録してエラー付きで戻す", async () => {
     await expect(createManagedDatabaseAction(form("app_db_console"))).rejects.toThrow(
       /NEXT_REDIRECT:\/settings\?error=/,
     );
@@ -78,7 +78,7 @@ describe("メタデータDB（DB_NAME）の登録拒否", () => {
     });
   });
 
-  it("「DBを作成」のアクションも、メタデータDBの名前では何も作らない", async () => {
+  it("「データベースを作成」のアクションも、メタデータDBの名前では何も作らない", async () => {
     await expect(createDatabaseAction(form("app_db_console"))).rejects.toThrow(
       /NEXT_REDIRECT:\/settings\?error=/,
     );

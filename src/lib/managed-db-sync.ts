@@ -22,7 +22,7 @@ import {
 // 列挙し、そのまま data/schema ロールへ GRANT してから登録する。
 //
 // 管理ロールが未設定の環境（本番VPSは #91 の手作業Issueが済むまで未設定）では何もしない。
-// 従来どおり設定画面の「既存DBを登録」から手で登録する。
+// 従来どおり設定画面の「既存のデータベースを登録」から手で登録する。
 
 /** 自動登録の対象にしてよいDB名か（app_ で始まり、自身のメタデータDBではない）。 */
 export function isAutoRegistrableDatabase(name: string): boolean {

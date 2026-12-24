@@ -20,7 +20,7 @@ export function DeleteDatabaseUserButton({
       <AlertDialog.Trigger
         className={cn(buttonVariants({ variant: "destructive" }), "min-h-11 px-3")}
       >
-        削除
+        ユーザーを削除
       </AlertDialog.Trigger>
       <AlertDialog.Portal>
         <AlertDialog.Backdrop className="fixed inset-0 z-50 bg-black/50 transition-opacity duration-150 data-ending-style:opacity-0 data-starting-style:opacity-0" />

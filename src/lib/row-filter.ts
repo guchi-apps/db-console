@@ -126,7 +126,7 @@ function quoteFilterColumn(name: string): string {
   } catch (error) {
     if (!(error instanceof InvalidIdentifierError)) throw error;
     throw new RowFilterError(
-      `列名に英数字と _ 以外を含むため、絞り込み・キーワード検索に使えません: ${name}`,
+      `カラム名に英数字と _ 以外を含むため、絞り込み・キーワード検索に使えません: ${name}`,
     );
   }
 }

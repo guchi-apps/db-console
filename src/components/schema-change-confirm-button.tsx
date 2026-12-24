@@ -146,9 +146,8 @@ export function SchemaChangeConfirmButton({
             <TriangleAlert className="mt-0.5 size-4 shrink-0" aria-hidden />
             <span>
               構造の変更は取り消せません。
-              {reauthVerified
-                ? "本人確認は済んでいるため、このまま実行されます。"
-                : "実行するとGoogleアカウントでの本人確認へ進みます（入力内容は保持されません）。"}
+              {!reauthVerified &&
+                "実行するとGoogleアカウントでの本人確認へ進み、入力内容は消えます。"}
             </span>
           </p>
 

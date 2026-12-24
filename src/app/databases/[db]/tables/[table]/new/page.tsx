@@ -55,7 +55,7 @@ export default async function NewRowPage({
             type="submit"
             className="min-h-11 rounded-md border px-4 py-2 text-sm hover:bg-accent"
           >
-            追加
+            レコードを追加
           </button>
         </div>
       </form>

@@ -30,8 +30,8 @@ export function RowFormFields({
               <span className="font-medium">{column.name}</span>
               <span className="text-muted-foreground min-w-0 text-xs break-all">
                 {column.columnType}
-                {required ? "・必須" : ""}
               </span>
+              {required && <span className="text-muted-foreground text-xs">必須</span>}
             </span>
 
             {kind === "checkbox" ? (

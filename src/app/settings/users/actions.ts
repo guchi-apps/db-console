@@ -168,7 +168,7 @@ export async function updateDatabaseUserPrivilegeAction(formData: FormData): Pro
   // 管理対象として登録済みで、かつ app_ で始まるDBだけを権限変更の対象にする
   // （管理ロールが GRANT できるのも `app\_%` に限られている）。
   if (!isManagedName(databaseName) || !(await getDatabaseEntry(databaseName))) {
-    redirectWithError(`権限を変更できないDBです: ${databaseName}`);
+    redirectWithError(`権限を変更できないデータベースです: ${databaseName}`);
   }
 
   let current: Awaited<ReturnType<typeof getDatabaseUserGrant>>;

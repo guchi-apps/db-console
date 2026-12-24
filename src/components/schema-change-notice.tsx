@@ -27,8 +27,7 @@ export function SchemaChangeNotice({
         <div className="flex min-w-0 flex-col gap-0.5">
           <p className="text-sm font-medium">本人確認済みです</p>
           <p className="text-xs leading-relaxed">
-            確認から{REAUTH_VALID_MINUTES}
-            分間は、構造変更をそのまま実行できます。期限が切れたあとに実行すると、もう一度本人確認を求めます。
+            確認から{REAUTH_VALID_MINUTES}分間は、構造をそのまま変更できます。
           </p>
         </div>
       </div>
@@ -39,11 +38,9 @@ export function SchemaChangeNotice({
     <div className="flex flex-wrap items-start gap-3 rounded-lg border border-amber-300 bg-amber-50 px-3.5 py-3 text-amber-800 dark:border-amber-900 dark:bg-amber-950/40 dark:text-amber-300">
       <ShieldAlert className="mt-0.5 size-4 shrink-0" aria-hidden />
       <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-        <p className="text-sm font-medium">構造変更には本人確認が必要です</p>
+        <p className="text-sm font-medium">構造の変更には本人確認が必要です</p>
         <p className="text-xs leading-relaxed">
-          カラム・インデックス・テーブルを変更する前に、Googleアカウントで本人確認を行います。
-          一度確認すると{REAUTH_VALID_MINUTES}分間有効です。
-          入力してから確認へ進むと入力内容が失われるため、先に済ませることをおすすめします。
+          入力前に確認すると、入力内容が消えません。確認は{REAUTH_VALID_MINUTES}分間有効です。
         </p>
       </div>
       <Link

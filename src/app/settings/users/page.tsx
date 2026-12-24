@@ -46,10 +46,9 @@ export default async function DatabaseUsersPage({
         <Link href="/settings" className="text-muted-foreground text-sm hover:underline">
           ← 設定
         </Link>
-        <h1 className="text-xl font-semibold md:text-2xl">設定: DBユーザー</h1>
+        <h1 className="text-xl font-semibold md:text-2xl">DBユーザー</h1>
         <p className="text-muted-foreground text-sm">
-          MariaDB上の「{MANAGED_NAME_PREFIX}」で始まるアカウントだけを扱います。パスワードは
-          保存しないため、作成・再発行の直後に1度だけ表示します。
+          MariaDBの「{MANAGED_NAME_PREFIX}」で始まるアカウントを扱います。
         </p>
       </div>
 
@@ -61,8 +60,8 @@ export default async function DatabaseUsersPage({
 
       {!configured && (
         <p className="rounded-md border px-3 py-2 text-sm">
-          管理ロール（DB_CONSOLE_ADMIN_USER / DB_CONSOLE_ADMIN_PASSWORD）が未設定のため、
-          この画面からの操作はできません。MariaDB側でロールを作成し、環境変数を設定してください。
+          管理用の接続（DB_CONSOLE_ADMIN_USER と
+          DB_CONSOLE_ADMIN_PASSWORD）が未設定のため、操作できません。MariaDB側でユーザーを作成し、環境変数を設定してください。
         </p>
       )}
 
@@ -98,7 +97,7 @@ export default async function DatabaseUsersPage({
 
                   {grantableDatabases.length === 0 ? (
                     <p className="text-muted-foreground text-sm">
-                      権限を変更できる管理対象DB（{MANAGED_NAME_PREFIX}で始まるもの）がありません。
+                      権限を変更できるデータベース（{MANAGED_NAME_PREFIX}で始まる管理対象）がありません。
                     </p>
                   ) : (
                     <div className="flex flex-col gap-2">
@@ -141,7 +140,7 @@ export default async function DatabaseUsersPage({
                                 type="submit"
                                 className="hover:bg-accent min-h-11 rounded-md border px-3 text-sm"
                               >
-                                保存
+                                権限を保存
                               </button>
                             </div>
                           </form>
@@ -151,10 +150,16 @@ export default async function DatabaseUsersPage({
                   )}
 
                   {otherGrants.length > 0 && (
-                    <p className="text-muted-foreground text-xs">
-                      この画面の対象外のDBにも権限があります:{" "}
-                      {otherGrants.map((grant) => grant.database).join(", ")}
-                    </p>
+                    <div className="text-muted-foreground flex flex-col gap-1 text-xs">
+                      <p>この画面の対象外のデータベースにも権限があります</p>
+                      <ul className="flex flex-wrap gap-x-4 font-mono">
+                        {otherGrants.map((grant) => (
+                          <li key={grant.database} className="break-all">
+                            {grant.database}
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
                   )}
 
                   <div className="flex flex-wrap items-start justify-between gap-3">

@@ -264,7 +264,7 @@ export default async function TableRowsPage({
       )}
       {isView && (
         <p className="text-muted-foreground rounded-md border px-3 py-2 text-sm">
-          これはビューです。レコードの追加・編集・削除、構造の変更はできません（閲覧のみ）。
+          ビューは閲覧のみです。
         </p>
       )}
 
@@ -338,7 +338,7 @@ export default async function TableRowsPage({
                 href={`/databases/${db}/tables/${table}/new`}
                 className="flex min-h-11 items-center rounded-md border px-4 py-2 text-sm whitespace-nowrap hover:bg-accent"
               >
-                + 追加
+                レコードを追加
               </Link>
             )}
           </>
@@ -346,9 +346,12 @@ export default async function TableRowsPage({
       />
 
       {hiddenCount > 0 && (
-        <p className="text-muted-foreground hidden text-sm md:block">
-          {showAll ? "一時的にすべての列を表示しています" : `${hiddenCount}列を非表示にしています`}
-          {" · "}
+        <p className="text-muted-foreground hidden gap-4 text-sm md:flex">
+          <span>
+            {showAll
+              ? "一時的にすべてのカラムを表示しています"
+              : `${hiddenCount}カラムを非表示にしています`}
+          </span>
           <Link
             href={buildQuery({ all: showAll ? undefined : "1" })}
             className="text-primary underline underline-offset-2 hover:no-underline"
@@ -377,7 +380,7 @@ export default async function TableRowsPage({
           type="submit"
           className="flex min-h-11 items-center rounded-md border px-3 py-2 text-sm whitespace-nowrap hover:bg-accent"
         >
-          適用
+          並び替える
         </button>
         <Link
           href={buildQuery({

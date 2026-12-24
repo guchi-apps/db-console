@@ -58,7 +58,7 @@ export function getSchemaPool(): Pool {
 
 export class DatabaseNotAllowedError extends Error {
   constructor(databaseName: string) {
-    super(`許可されていないDBです: ${databaseName}`);
+    super(`許可されていないデータベースです: ${databaseName}`);
     this.name = "DatabaseNotAllowedError";
   }
 }

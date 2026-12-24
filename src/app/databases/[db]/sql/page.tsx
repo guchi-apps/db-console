@@ -38,16 +38,22 @@ export default async function SqlPage({ params }: { params: Promise<{ db: string
           ← {entry.name} のテーブル一覧
         </Link>
         <h1 className="text-xl font-semibold md:text-2xl">SQL実行</h1>
-        <p className="text-muted-foreground text-sm">
-          1文のみ実行できます。SELECT/INSERT/UPDATE/DELETE/CREATE TABLE/ALTER TABLEに加えて、
-          SHOW CREATE TABLE・SHOW INDEX・SHOW TABLE STATUS・DESCRIBE・EXPLAIN
-          などの読み取り専用SQLを実行できます。GRANT/REVOKE/SET GLOBAL等の禁止SQL、
-          DROP/TRUNCATEを含むSQL、条件（WHERE句）のないUPDATE/DELETE、
-          SHOW GRANTS・SHOW PROCESSLIST・SHOW VARIABLESなどサーバー全体の情報を返すSQLは実行できません。
-          開いているDB以外を指すSQL（`他のDB名.テーブル名` など）も実行できません。
-          CREATE TABLE / ALTER TABLE は構造変更のため、実行前に確認と本人確認を求めます。
-          結果は先頭 {MAX_RESULT_ROWS} 件までを表示し、それを超える分は読み込まずに打ち切ります。
-        </p>
+        <details className="text-sm">
+          <summary className="cursor-pointer py-2.5">実行できるSQL</summary>
+          <ul className="text-muted-foreground flex list-disc flex-col gap-1 pl-5">
+            <li>1回に実行できるのは1文です。結果は先頭{MAX_RESULT_ROWS}件まで表示します。</li>
+            <li>
+              使える文: SELECT、INSERT、UPDATE、DELETE、CREATE TABLE、ALTER
+              TABLE、DESCRIBE、EXPLAIN、テーブルの情報を返すSHOW（SHOW CREATE TABLE、SHOW INDEX、SHOW
+              TABLE STATUS など）
+            </li>
+            <li>
+              使えない文: DROPやTRUNCATEを含む文、WHEREの無いUPDATEとDELETE、GRANT、REVOKE、SET
+              GLOBAL、サーバー全体の情報を返すSHOW（SHOW GRANTS、SHOW PROCESSLIST、SHOW
+              VARIABLES など）、他のデータベースを指す文
+            </li>
+          </ul>
+        </details>
       </div>
 
       <SchemaChangeNotice verified={reauthVerified} returnTo={`/databases/${db}/sql`} />

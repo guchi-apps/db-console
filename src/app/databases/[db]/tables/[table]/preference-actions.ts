@@ -30,7 +30,7 @@ export async function saveTablePreferenceAction(
     } else {
       const columns = parseColumnSettings(String(columnsJson));
       if (!columns?.some((c) => c.visible && actualColumns.includes(c.name))) {
-        return { error: "表示する列を1つ以上選んでください" };
+        return { error: "表示するカラムを1つ以上選んでください" };
       }
       await saveTablePreference(userId, db, table, actualColumns, {
         columns,
