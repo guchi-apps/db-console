@@ -36,6 +36,13 @@ export type ChangelogEntry = {
  */
 export const APP_CHANGELOG: ChangelogEntry[] = [
   {
+    version: "2.5.4",
+    date: "2026-12-25",
+    changes: [
+      "DBユーザー作成時の接続元「localhost」の説明を、名前解決による接続も含む正確な内容に改めました。",
+    ],
+  },
+  {
     version: "2.5.3",
     date: "2026-12-24",
     changes: [
