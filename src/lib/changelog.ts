@@ -17,11 +17,11 @@ export type ChangelogEntry = {
  *
  * ## 追記の仕方
  *
- * **手で書き足す必要は無い。** develop→mainのリリースフロー
- * （`.github/workflows/release-develop-to-main.yml`）が差分から利用者向けの文面を生成し、
- * バージョンbump時の `version` lifecycleスクリプト（`scripts/version-changelog.mjs`）が
- * この配列の先頭へ新しいエントリを挿入する。生成された文面はバンプPRの本文にも載るため、
- * 内容の確認はそこで行う。
+ * **手で書き足す必要は無い。** develop→mainの公開の版上げ
+ * （`.github/workflows/release-flow-version.yml`）が差分から利用者向けの文面を生成し、
+ * `version` lifecycleスクリプト（`scripts/version-changelog.mjs`）が
+ * この配列の先頭へ新しいエントリを挿入する。生成された文面は版上げのコミットと
+ * `.github/release-notes.md` にも残る。
  *
  * ## 記載ルール（手で直すときに守ること）
  *
