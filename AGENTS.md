@@ -440,7 +440,8 @@ issue-deck が経路ごと廃止し（guchi-apps/issue-deck#4680）、このリ�
 caller を復活させない——参照先の共有ワークフローは `workflows/v53` 以降に存在しない。
 
 GitHub Actions 上で Claude を無人実行するのは、PRの自動レビュー（`claude-review-develop.yml`）と、
-その指摘の修正・CI失敗の修正・コンフリクト解消・PR修復の各ワークフローである。
+その指摘の修正・CI失敗の修正・コンフリクト解消・PR修復の各ワークフローと、公開の版上げ
+（`release-flow-version.yml`。上げ幅と更新履歴の判定）である。
 ワークフローの実体は `guchi-apps/issue-deck` にあり、このリポジトリの `.github/workflows/` には
 `uses:` で参照する薄い caller だけを置いている。**caller を追加・更新するときは、既存の caller と
 同じタグへ必ず揃える**（`uses:` と `prompts-ref` の両方）。
@@ -489,26 +490,28 @@ Issue専用ブランチは `develop` から作成し、ブランチ名は **`iss
 
 ### リリース（develop→main）
 
-**リリースは issue-deck の画面から起動する。** ヘッダーのロケットアイコン、またはブランチの流れ画面の
-リリースボタンが `.github/workflows/release-develop-to-main.yml` を `workflow_dispatch` で起動し、
-次の順に進む（issue-deck#1551）。
+**リリースは issue-deck の「公開する」で行う**（旧 `release-develop-to-main.yml` によるバンプPR・リリースPRは
+廃止・削除した）。設定で自動公開を有効にしている場合は、条件を満たすと issue-deck が同じ公開を始める。
+仕組みの正は issue-deck の [release.md「公開フロー」](https://github.com/guchi-apps/issue-deck/blob/main/docs/multi-agent/release.md)。
 
-1. バージョンbump PR（`release/vX.Y.Z` → `develop`）が作られる。上げ幅は main と develop のコード差分から
-   自動判定する。CI通過後に develop へ自動マージされる
-2. バンプPRのマージで `package.json` が変わると同じワークフローが再度起動し、develop → main の
-   リリースPRを作る
-3. **リリースPRのマージは人が行う**（自動マージ不可カテゴリ）。マージすると `deploy.yml` が
-   `v<version>` タグを作り、VPS へデプロイする
+1. develop の先端から `release/<番号>` ブランチと main 向けPRが作られ、コンフリクト・CI・統合ビルド
+   （`scripts/verify-build.sh`）・全体レビューで点検する
+2. 点検に合格すると `release-flow-version.yml` が起動し、`release/<番号>` へ版上げのコミットを積む。
+   上げ幅は main とのコード差分から自動判定する
+3. 最終確認に通ると **issue-deck がPRを自動でマージする。手動ではマージしない**
+4. `deploy.yml` が `v<version>` タグを作って VPS へデプロイし、稼働版の照合まで終えると、main を
+   develop へ戻す同期PR（`release-sync/main-<SHA>`）が作られる
 
-エージェントはこのフローを自分で起動しない。バージョンを手で書き換える必要もない
-（`package.json` の `version` はバンプPRだけが更新する）。
+エージェントはこのフローを自分で起動せず、公開PRの作成・マージもしない。バージョンを手で書き換える必要もない
+（`package.json` の `version` は公開の版上げだけが更新する）。
 
 **実装エージェントは `npm version` 系コマンドを実行せず、`package.json` の `version` と
-更新履歴（`src/lib/changelog.ts`）を変更しない。** バンプPRのなかで `npm version` が
+更新履歴（`src/lib/changelog.ts`）を変更しない。** 版上げのなかで `npm version` が
 `scripts/version-changelog.mjs`（`"version"` lifecycle）を呼び、リリース差分から生成した
 利用者向けの文面を `APP_CHANGELOG` の先頭へ挿入する。Issueごとに手で追記すると、
 並行して進む他のIssueと必ずコンフリクトする。画面表示は設定画面の「アプリ情報」
-（`src/components/changelog-dialog.tsx`）。
+（`src/components/changelog-dialog.tsx`）。版上げは依存をインストールせずに動くので、
+`version-changelog.mjs` は Node 標準モジュールだけで完結させる。
 
 ### 条件を表すラベル（進捗とは別軸）
 
@@ -524,7 +527,7 @@ Status = 今どこにいるか、Label = どんな性質・条件があるか、
 | `71.manual-step` | エージェントが代行できないユーザー自身の手作業 |
 
 `22.merge-confirm-required`・`23.preview-required`・`24.screenshot-required` は廃止された。
-`workflows/v60` の自動レビューはこれらを見ないため、**付いていてもdevelopへの自動マージは止まらない。**
+現行の自動レビュー（共有ワークフロー）はこれらを見ないため、**付いていてもdevelopへの自動マージは止まらない。**
 
 ### 自動マージ不可カテゴリ
 
@@ -538,7 +541,6 @@ Status = 今どこにいるか、Label = どんな性質・条件があるか、
 - Secretsや環境変数（`.env*`・`scripts/sync-github-secrets.sh`）
 - 課金・決済
 - 大規模な依存関係の更新
-- `develop` → `main` のマージ
 
 ### 実装エージェントの禁止事項
 

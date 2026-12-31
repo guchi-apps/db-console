@@ -3,8 +3,8 @@
  * `npm version` の lifecycle 用: 更新履歴（`src/lib/changelog.ts`）の先頭へ新バージョンの
  * エントリを追加する。
  *
- * develop→mainのリリースフロー（`.github/workflows/release-develop-to-main.yml` が参照する
- * 共有ワークフロー）は、developへ取り込まれた差分から利用者向けの文面を2種類生成し、
+ * develop→mainの公開の版上げ（`.github/workflows/release-flow-version.yml` が参照する
+ * 共有ワークフロー）は、main との差分から利用者向けの文面を2種類生成し、
  * 環境変数で渡してくる。
  *
  * - `RELEASE_CHANGELOG` — 何が変わったか
